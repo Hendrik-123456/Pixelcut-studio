@@ -1,0 +1,2666 @@
+```html
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<title>PixelCut Studio v2.3 – Mobiler Video-Editor</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #151b26;
+    --panel-2: #1c2433;
+    --panel-3: #253044;
+    --border: #2f3c54;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #22d3ee;
+    --cyan-soft: rgba(34, 211, 238, 0.14);
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.18);
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.16);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.18);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.16);
+    --pink: #f472b6;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --tap: 44px;
+    --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  /* Natürliches Vollbild-Scrolling — KEIN 100vh/overflow:hidden Lock! */
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    font-size: 14px;
+    line-height: 1.42;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    min-height: 100%;
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+
+  /* Buttons & Touch Targets */
+  button, .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 0 12px;
+    min-height: var(--tap);
+    min-width: var(--tap);
+    font: inherit;
+    font-weight: 600;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background .12s, border-color .12s, transform .08s;
+  }
+  button:active:not(:disabled), .btn:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-sm { min-height: 38px; min-width: 38px; padding: 0 10px; font-size: 12px; }
+  .btn-xs { min-height: 34px; min-width: 34px; padding: 0 8px; font-size: 11px; }
+  .btn-icon { width: var(--tap); padding: 0; }
+  .btn-icon.btn-sm { width: 38px; min-width: 38px; }
+  .btn-cyan { background: var(--cyan); border-color: #67e8f9; color: #06212a; font-weight: 800; }
+  .btn-cyan-soft { background: var(--cyan-soft); border-color: rgba(34,211,238,0.55); color: #cffafe; }
+  .btn-blue { background: var(--blue); border-color: #60a5fa; color: #fff; }
+  .btn-blue-soft { background: var(--blue-soft); border-color: rgba(59,130,246,0.55); color: #bfdbfe; }
+  .btn-green { background: var(--green); border-color: #4ade80; color: #052e16; font-weight: 800; }
+  .btn-green-soft { background: var(--green-soft); border-color: rgba(34,197,94,0.55); color: #bbf7d0; }
+  .btn-amber { background: var(--amber-soft); border-color: rgba(245,158,11,0.6); color: #fde68a; }
+  .btn-red { background: var(--red-soft); border-color: rgba(239,68,68,0.55); color: #fecaca; }
+  .btn-active { background: var(--amber-soft); border-color: var(--amber); color: #fef3c7; }
+
+  /* Sticky Top Header (~46px) */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    padding-top: max(5px, env(safe-area-inset-top));
+    background: rgba(21, 27, 38, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    min-height: 48px;
+  }
+  .brand { display: flex; align-items: center; gap: 7px; margin-right: auto; min-width: 0; }
+  .logo-badge {
+    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--cyan), var(--blue));
+    display: grid; place-items: center; color: #061822; font-weight: 900; font-size: 11px;
+  }
+  .brand-title { font-weight: 800; font-size: 13px; white-space: nowrap; }
+  .env-chip {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+    border: 1px solid var(--border); white-space: nowrap;
+  }
+  .env-chip.ok { background: var(--green-soft); color: #86efac; border-color: rgba(34,197,94,0.5); }
+  .env-chip.warn { background: var(--amber-soft); color: #fde68a; border-color: rgba(245,158,11,0.55); }
+
+  .warn-banner {
+    display: none; align-items: center; gap: 8px; padding: 7px 10px; font-size: 12px;
+    background: var(--amber-soft); border-bottom: 1px solid rgba(245,158,11,0.45);
+    color: #fde68a;
+  }
+  .warn-banner.show { display: flex; }
+
+  /* Preview Size Toggle Bar */
+  .preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .seg-group {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    min-height: 34px;
+    min-width: 40px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .seg-btn.active {
+    background: var(--cyan);
+    color: #06212a;
+  }
+
+  /* Collapsible / Resizable Video Preview Stage */
+  .stage {
+    position: relative;
+    background: #06090e;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    transition: padding .18s ease;
+  }
+  .stage.size-off { display: none; }
+  .stage.size-s .canvas-wrap { height: 150px; }
+  .stage.size-m .canvas-wrap { height: clamp(170px, 26vh, 250px); }
+  .stage.size-l .canvas-wrap { height: 44vh; min-height: 220px; }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  canvas#previewCanvas {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #000;
+    touch-action: none;
+  }
+  .seek-indicator {
+    position: absolute; top: 8px; right: 8px; background: rgba(13,17,23,0.88);
+    border: 1px solid var(--cyan); color: var(--cyan); font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px; display: none; pointer-events: none;
+  }
+  .seek-indicator.show { display: inline-flex; align-items: center; gap: 4px; }
+
+  .empty-state {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    gap: 8px; padding: 14px; background: rgba(13,17,23,0.95); border-radius: 10px;
+  }
+  .empty-state h2 { margin: 0; font-size: 15px; }
+  .empty-state p { margin: 0; font-size: 12px; color: var(--muted); max-width: 300px; }
+
+  /* Slim Sticky Mini-Player (sichtbar wenn Vorschau = Aus) */
+  .mini-player {
+    display: none;
+    position: sticky;
+    top: 48px;
+    z-index: 35;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    background: rgba(18, 24, 34, 0.98);
+    backdrop-filter: blur(8px);
+    border-bottom: 1.5px solid var(--cyan);
+    min-height: 50px;
+  }
+  .mini-player.show { display: flex; }
+  .mini-time {
+    font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+    color: var(--cyan); margin-right: auto; white-space: nowrap;
+  }
+
+  /* Master-Scrub-Leiste & Transport */
+  .master-scrub-panel {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .time-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px; font-variant-numeric: tabular-nums;
+  }
+  .time-jump-btn {
+    min-height: 34px; min-width: auto; padding: 0 10px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .time-jump-btn .muted { color: var(--muted); font-weight: 500; }
+
+  .master-scrub-wrap {
+    position: relative; height: 42px; display: flex; align-items: center;
+    touch-action: none; user-select: none; cursor: pointer; padding: 0 4px;
+  }
+  .master-scrub-track {
+    position: relative; width: 100%; height: 10px; border-radius: 999px;
+    background: var(--panel-3);
+  }
+  .master-scrub-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    border-radius: 999px; background: linear-gradient(90deg, var(--blue), var(--cyan));
+    pointer-events: none;
+  }
+  .master-scrub-cuts { position: absolute; inset: 0; pointer-events: none; }
+  .master-cut-mark {
+    position: absolute; top: -2px; bottom: -2px; width: 2px;
+    background: var(--amber); border-radius: 1px;
+  }
+  .master-scrub-handle {
+    position: absolute; top: 50%; left: 0%; width: 24px; height: 24px;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: #fff; border: 3px solid var(--cyan);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.65); pointer-events: none;
+    transition: transform .08s ease;
+  }
+  .master-scrub-wrap.scrubbing .master-scrub-handle {
+    transform: translate(-50%, -50%) scale(1.22);
+    border-color: var(--amber);
+  }
+  .scrub-tooltip {
+    position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; border: 1.5px solid var(--cyan); color: #fff;
+    padding: 5px 10px; border-radius: 9px; font-size: 12px; font-weight: 800;
+    white-space: nowrap; pointer-events: none; z-index: 30;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.65); display: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .scrub-tooltip.show { display: block; }
+
+  .transport-grid {
+    display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  }
+  .transport-grid::-webkit-scrollbar { display: none; }
+  .transport-grid button { flex: 1 0 auto; min-height: 42px; min-width: 40px; padding: 0 7px; font-size: 12px; }
+  .transport-grid button.play-main { min-width: 56px; font-size: 14px; font-weight: 800; }
+
+  /* Einklappbare Timeline & Minimap */
+  .timeline-box {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .tl-accordion-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: #171e2c;
+    border-bottom: 1px solid var(--border);
+    min-height: 44px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tl-acc-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: auto;
+    min-width: 0;
+  }
+  .tl-acc-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--amber-soft);
+    color: #fde68a;
+    border: 1px solid rgba(245,158,11,0.5);
+    white-space: nowrap;
+  }
+  .tl-body { display: block; }
+  .timeline-box.collapsed .tl-body { display: none; }
+
+  .tl-toolbar {
+    display: flex; align-items: center; gap: 5px; padding: 5px 8px;
+    border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none;
+  }
+  .tl-toolbar::-webkit-scrollbar { display: none; }
+  .tl-toolbar .spacer { margin-left: auto; }
+
+  .minimap-wrap {
+    position: relative; height: 26px; background: #0a0d13; border-bottom: 1px solid var(--border);
+    touch-action: none; user-select: none; cursor: pointer; overflow: hidden;
+  }
+  .minimap-clips { position: absolute; inset: 3px 0; pointer-events: none; }
+  .mm-clip {
+    position: absolute; top: 0; bottom: 0; border-radius: 3px;
+    background: rgba(59,130,246,0.45); border: 1px solid rgba(96,165,250,0.65);
+  }
+  .mm-clip.selected { background: rgba(245,158,11,0.55); border-color: var(--amber); }
+  .minimap-window {
+    position: absolute; top: 1px; bottom: 1px; left: 0; width: 100%;
+    border: 1.5px solid rgba(255,255,255,0.75); background: rgba(255,255,255,0.08);
+    border-radius: 4px; pointer-events: none;
+  }
+  .minimap-head {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: var(--amber);
+    z-index: 4; pointer-events: none; box-shadow: 0 0 6px var(--amber);
+  }
+
+  .tl-viewport {
+    position: relative; overflow-x: auto; overflow-y: hidden; background: #0d1118;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tl-inner { position: relative; min-width: 100%; padding-bottom: 6px; }
+  .ruler {
+    position: relative; height: 28px; background: #121824; border-bottom: 1px solid var(--border);
+    cursor: pointer; touch-action: none; user-select: none;
+  }
+  .tick {
+    position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(255,255,255,0.18);
+    font-size: 10px; color: var(--muted); padding: 4px 0 0 3px; pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .track {
+    position: relative; display: flex; align-items: center; height: 44px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .track.sm { height: 24px; }
+  .track.audio { height: 34px; }
+  .track-label {
+    position: sticky; left: 0; z-index: 6; width: 46px; height: 100%; flex-shrink: 0;
+    background: rgba(13,17,24,0.96); border-right: 1px solid var(--border);
+    font-size: 9px; font-weight: 700; color: var(--muted);
+    display: flex; align-items: center; justify-content: center; text-transform: uppercase;
+  }
+  .track-lane { position: relative; flex: 1; height: 100%; }
+
+  .clip {
+    position: absolute; top: 4px; bottom: 4px; border-radius: 7px;
+    background: linear-gradient(135deg, #21304b, #192438);
+    border: 1.5px solid #3b537a; padding: 2px 6px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center; cursor: pointer;
+    min-width: 18px;
+  }
+  .clip.selected {
+    border-color: var(--amber);
+    background: linear-gradient(135deg, #3c3420, #232c3d);
+    box-shadow: 0 0 0 1px var(--amber);
+  }
+  .clip-top { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+  .speed-badge {
+    background: var(--amber); color: #0d1117; border-radius: 4px; padding: 0 4px;
+    font-size: 9px; font-weight: 800; flex-shrink: 0;
+  }
+  .clip-sub { font-size: 10px; color: #cbd5e1; white-space: nowrap; }
+  .hl-pin { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--amber); pointer-events: none; }
+  .hl-pin::after { content: "★"; position: absolute; top: -1px; left: -5px; font-size: 10px; color: var(--amber); }
+
+  .ov-bar {
+    position: absolute; top: 2px; bottom: 2px; border-radius: 5px; font-size: 10px;
+    padding: 0 5px; display: flex; align-items: center; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+  }
+  .ov-bar.text { background: rgba(59,130,246,0.34); border: 1px solid rgba(59,130,246,0.75); }
+  .ov-bar.logo { background: rgba(34,197,94,0.3); border: 1px solid rgba(34,197,94,0.75); }
+  .ov-bar.blur { background: rgba(244,114,182,0.32); border: 1px solid rgba(244,114,182,0.75); }
+  .ov-bar.selected { outline: 1.5px solid #fff; }
+
+  .vo-bar {
+    position: absolute; top: 2px; bottom: 2px; border-radius: 5px;
+    background: rgba(34,197,94,0.28); border: 1px solid var(--green);
+    font-size: 10px; padding: 0 5px; display: flex; align-items: center; white-space: nowrap; overflow: hidden;
+  }
+  canvas#waveCanvas { position: absolute; top: 0; left: 0; height: 100%; pointer-events: none; }
+
+  .playhead {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: var(--cyan);
+    z-index: 12; pointer-events: none; box-shadow: 0 0 8px rgba(34,211,238,0.9);
+  }
+  .playhead-knob {
+    position: absolute; top: -2px; left: -11px; width: 24px; height: 18px;
+    background: var(--cyan); border: 2px solid #ecfeff; border-radius: 5px 5px 10px 10px;
+    pointer-events: auto; touch-action: none; cursor: ew-resize;
+  }
+
+  /* Werkzeug-Header + Fokus-Button */
+  .tools-anchor-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px 4px;
+  }
+  .tools-anchor-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+
+  /* Natürlicher Werkzeug-Bereich — wächst frei mit dem Inhalt! */
+  .inspector {
+    padding: 6px 10px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pane { display: none; flex-direction: column; gap: 12px; }
+  .pane.active { display: flex; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card.tempo-card {
+    border-color: rgba(245,158,11,0.75);
+    background: linear-gradient(180deg, rgba(245,158,11,0.10), rgba(21,27,38,1));
+  }
+  .card.warn-card { border-color: rgba(245,158,11,0.65); background: rgba(245,158,11,0.08); }
+  .card.ok-card { border-color: rgba(34,197,94,0.65); background: rgba(34,197,94,0.07); }
+  .card-title {
+    font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase;
+    letter-spacing: .04em; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap;
+  }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 96px; }
+  .field label {
+    font-size: 12px; color: var(--muted); display: flex; justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+  .field label span { color: var(--text); font-weight: 700; }
+
+  /* Dicke, leicht bedienbare Range-Slider */
+  input[type="range"] {
+    width: 100%;
+    height: 36px;
+    accent-color: var(--cyan);
+    cursor: pointer;
+    background: transparent;
+    touch-action: pan-y;
+    margin: 0;
+  }
+  input[type="range"].amber-range { accent-color: var(--amber); }
+  input[type="number"], input[type="text"], select {
+    width: 100%; min-height: 44px; padding: 8px 10px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    font: inherit; font-size: 14px;
+  }
+  input[type="color"] {
+    width: 100%; min-width: 44px; height: 44px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--panel-2); padding: 3px;
+  }
+  input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--cyan); }
+
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .chip.active { background: var(--cyan-soft); border-color: var(--cyan); color: #cffafe; }
+  .chip.amber.active { background: var(--amber); border-color: #fde68a; color: #0d1117; }
+
+  .list-item {
+    display: flex; align-items: center; gap: 8px; padding: 10px;
+    border-radius: var(--radius-sm); background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .list-item.selected { border-color: var(--cyan); background: var(--cyan-soft); }
+  .list-item .info { flex: 1; min-width: 0; }
+  .list-item .t { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-item .s { font-size: 11px; color: var(--muted); }
+
+  .badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .badge-ok { background: var(--green-soft); color: #86efac; border: 1px solid rgba(34,197,94,0.55); }
+  .badge-warn { background: var(--amber-soft); color: #fde68a; border: 1px solid rgba(245,158,11,0.55); }
+  .badge-err { background: var(--red-soft); color: #fecaca; border: 1px solid rgba(239,68,68,0.55); }
+
+  .filename-box {
+    display: flex; align-items: center; gap: 6px; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px;
+    font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px;
+  }
+  .filename-box span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .progress-bar { width: 100%; height: 12px; border-radius: 999px; background: var(--panel-3); overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--cyan)); transition: width .1s linear; }
+
+  video.exp-player { width: 100%; max-height: 240px; border-radius: 10px; background: #000; }
+  img.media-preview { width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; background: #000; }
+
+  .vault-item {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .vault-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+
+  .music-link-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border-radius: var(--radius-sm); background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+  .music-link-card .desc { font-size: 11px; color: var(--muted); }
+
+  details {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 12px; font-size: 12px;
+  }
+  details summary { font-weight: 700; cursor: pointer; color: var(--cyan); }
+  details ol { margin: 8px 0 0; padding-left: 18px; color: var(--muted); line-height: 1.6; }
+  details strong { color: var(--text); }
+
+  /* Feste Bottom Navigation Tab Bar */
+  .tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    max-width: 960px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    background: rgba(21, 27, 38, 0.98);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+    min-height: 58px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    border-radius: 10px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 5px 2px;
+    min-height: 50px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    min-width: 0;
+    line-height: 1.1;
+    text-align: center;
+  }
+  .tab-btn .ico { font-size: 17px; line-height: 1; }
+  .tab-btn.active { background: var(--cyan-soft); color: var(--cyan); }
+  .tab-btn.exp.active { background: var(--green-soft); color: #86efac; }
+
+  /* Modal: Zeit-Direkteingabe */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 80;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: min(94vw, 360px); background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .modal-box h3 { margin: 0; font-size: 16px; }
+
+  /* Toasts */
+  .toasts {
+    position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
+    z-index: 95; display: flex; flex-direction: column; gap: 6px;
+    width: min(92vw, 410px); pointer-events: none;
+  }
+  .toast {
+    background: #1e293b; border: 1px solid var(--border); color: var(--text);
+    padding: 10px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.52); transition: opacity .22s;
+  }
+  .toast.ok { border-color: var(--green); }
+  .toast.warn { border-color: var(--amber); color: #fde68a; }
+  .toast.err { border-color: var(--red); color: #fecaca; }
+
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Schlanke Sticky Kopfzeile (~46px) -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">v2.3</div>
+      <div style="min-width:0;display:flex;align-items:center;gap:6px">
+        <span class="brand-title">PixelCut</span>
+        <span class="env-chip ok" id="topEnvChip">Chrome</span>
+      </div>
+    </div>
+    <button id="btnUndo" class="btn-icon btn-sm" title="Rückgängig" disabled>↶</button>
+    <button id="btnRedo" class="btn-icon btn-sm" title="Wiederholen" disabled>↷</button>
+    <button id="btnDemo" class="btn-sm btn-amber">Demo</button>
+    <button id="btnAddVid" class="btn-sm btn-cyan">+ Clip</button>
+    <input type="file" id="inVideo" accept="video/*,.mp4,.mov,.webm,.mkv" multiple class="hidden">
+    <input type="file" id="inAudio" accept="audio/*,.mp3,.wav,.m4a,.ogg" class="hidden">
+    <input type="file" id="inLogo" accept="image/*" class="hidden">
+  </header>
+
+  <div class="warn-banner" id="warnBanner">
+    <span>⚠️</span><span id="warnText"></span>
+  </div>
+
+  <!-- Vorschau-Größenumschalter (Aus / S / M / L) -->
+  <div class="preview-bar">
+    <span class="hint" style="font-weight:700;color:var(--text)">Vorschau</span>
+    <div class="seg-group" id="previewSizeGroup" role="group" aria-label="Vorschaugröße">
+      <button class="seg-btn" data-psize="off" title="Werkzeug-Fokus">Aus</button>
+      <button class="seg-btn" data-psize="s" title="Kompakt (150px)">S</button>
+      <button class="seg-btn active" data-psize="m" title="Standard">M</button>
+      <button class="seg-btn" data-psize="l" title="Groß">L</button>
+    </div>
+  </div>
+
+  <!-- Sticky Mini-Player (nur sichtbar wenn Vorschau = Aus) -->
+  <div class="mini-player" id="miniPlayer">
+    <button id="btnMiniM1" class="btn-xs">-1s</button>
+    <button id="btnMiniPlay" class="btn-xs btn-cyan" style="min-width:46px">▶</button>
+    <button id="btnMiniP1" class="btn-xs">+1s</button>
+    <span class="mini-time" id="miniTime">00:00.0</span>
+    <button id="btnMiniShow" class="btn-xs btn-blue-soft">Vorschau zeigen</button>
+  </div>
+
+  <!-- Größenverstellbare Video-Vorschau -->
+  <section class="stage size-m" id="stage">
+    <div class="canvas-wrap">
+      <canvas id="previewCanvas" width="720" height="405"></canvas>
+      <div class="seek-indicator" id="seekIndicator">⟳ Spule…</div>
+      <div class="empty-state" id="emptyState">
+        <h2>PixelCut Studio v2.3</h2>
+        <p>Volles Scrollen, umschaltbare Vorschau, präzises Spulen &amp; 4-Wege-Export für dein Pixel.</p>
+        <div class="row" style="justify-content:center">
+          <button id="btnEmptyAdd" class="btn-cyan">Videos wählen</button>
+          <button id="btnDemo2" class="btn-amber">Demo-Clip testen</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Master-Scrub-Leiste & Transport -->
+  <section class="master-scrub-panel">
+    <div class="time-row">
+      <button id="btnTimeJump" class="time-jump-btn" title="Zu Zeitpunkt springen">
+        <span id="tcNow">00:00.0</span> <span class="muted">/ <span id="tcTotal">00:00.0</span></span> ✎
+      </button>
+      <span id="aspectLabel" class="hint">Original</span>
+      <button id="btnMuteAll" class="btn-xs" style="min-height:30px">Ton: An</button>
+    </div>
+
+    <div class="master-scrub-wrap" id="masterScrubWrap" aria-label="Video-Fortschrittsleiste">
+      <div class="scrub-tooltip" id="scrubTooltip">00:00.0 · Szene 1 · 0%</div>
+      <div class="master-scrub-track" id="masterScrubTrack">
+        <div class="master-scrub-fill" id="masterScrubFill"></div>
+        <div class="master-scrub-cuts" id="masterScrubCuts"></div>
+        <div class="master-scrub-handle" id="masterScrubHandle"></div>
+      </div>
+    </div>
+
+    <div class="transport-grid">
+      <button id="btnStart" title="Start">⏮</button>
+      <button id="btnM5" data-jump="-5">-5s</button>
+      <button id="btnM1" data-jump="-1">-1s</button>
+      <button id="btnM01" data-jump="-0.1">-0.1</button>
+      <button id="btnPlay" class="btn-cyan play-main">▶</button>
+      <button id="btnP01" data-jump="0.1">+0.1</button>
+      <button id="btnP1" data-jump="1">+1s</button>
+      <button id="btnP5" data-jump="5">+5s</button>
+      <button id="btnEnd" title="Ende">⏭</button>
+    </div>
+  </section>
+
+  <!-- Einklappbare Timeline & Minimap -->
+  <section class="timeline-box" id="timelineBox">
+    <div class="tl-accordion-bar" id="tlAccBar">
+      <div class="tl-acc-title">
+        <span id="tlAccChevron">▼</span>
+        <span>Timeline &amp; Szenen</span>
+        <span class="tl-acc-badge" id="tlSceneBadge">0 Szenen</span>
+      </div>
+      <button id="btnTlSplitQuick" class="btn-xs btn-blue-soft" title="An Playhead teilen">✂ Teilen</button>
+      <button id="btnTlCollapse" class="btn-xs">Einklappen</button>
+    </div>
+
+    <div class="tl-body">
+      <div class="tl-toolbar">
+        <button id="btnSnap" class="btn-xs" title="Snap-to-Beat">🧲 Takt</button>
+        <button id="btnTlMode" class="btn-xs btn-active" title="Modus wechseln">👆 Spulen</button>
+        <span class="hint" id="tlTempoPill" style="color:var(--amber);font-weight:700;padding:0 4px">1,00×</span>
+        <div class="spacer row" style="gap:3px;flex-wrap:nowrap">
+          <button id="btnZoomOut" class="btn-xs" title="Herauszoomen">−</button>
+          <button id="btnZoomFit" class="btn-xs" title="Alles einpassen">Fit</button>
+          <button id="btnZoomIn" class="btn-xs" title="Hineinzoomen">+</button>
+        </div>
+      </div>
+
+      <!-- Minimap Gesamtübersicht -->
+      <div class="minimap-wrap" id="minimapWrap" title="Tippen oder ziehen zum Springen">
+        <div class="minimap-clips" id="minimapClips"></div>
+        <div class="minimap-window" id="minimapWindow"></div>
+        <div class="minimap-head" id="minimapHead" style="left:0%"></div>
+      </div>
+
+      <div class="tl-viewport" id="tlViewport">
+        <div class="tl-inner" id="tlInner">
+          <div class="ruler" id="ruler"></div>
+          <div class="track">
+            <div class="track-label">Video</div>
+            <div class="track-lane" id="laneVideo"></div>
+          </div>
+          <div class="track sm">
+            <div class="track-label">Overl.</div>
+            <div class="track-lane" id="laneOv"></div>
+          </div>
+          <div class="track audio">
+            <div class="track-label">Musik</div>
+            <div class="track-lane" id="laneMusic">
+              <canvas id="waveCanvas" height="34"></canvas>
+            </div>
+          </div>
+          <div class="track sm">
+            <div class="track-label">Stimme</div>
+            <div class="track-lane" id="laneVo"></div>
+          </div>
+          <div class="playhead" id="playhead" style="left:46px">
+            <div class="playhead-knob" id="playheadKnob" title="Zum Spulen ziehen"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Werkzeug-Kopfzeile mit ⤢ Fokus Button -->
+  <div class="tools-anchor-bar" id="toolsAnchor">
+    <span class="tools-anchor-title" id="activeToolTitle">Werkzeuge: Schnitt &amp; Tempo</span>
+    <button id="btnFocusMode" class="btn-xs btn-cyan-soft">⤢ Fokus</button>
+  </div>
+
+  <!-- Werkzeug-Bereich (freies, natürliches Scrollen!) -->
+  <main class="inspector">
+    <!-- TAB 1: SCHNITT (inkl. prominentem Szenen-Tempo) -->
+    <section class="pane active" id="pane-cut">
+      <!-- Prominente Szenen-Tempo Karte -->
+      <div class="card tempo-card">
+        <div class="card-title">
+          <span style="color:var(--amber)">⏱ Szenen-Tempo</span>
+          <span id="tempoSceneInfo" style="color:var(--text);font-size:12px">Keine Szene</span>
+        </div>
+        <div class="chip-row" id="tempoChips">
+          <button class="chip amber" data-speed="0.25">0,25×</button>
+          <button class="chip amber" data-speed="0.5">0,5×</button>
+          <button class="chip amber" data-speed="0.75">0,75×</button>
+          <button class="chip amber active" data-speed="1">1×</button>
+          <button class="chip amber" data-speed="1.25">1,25×</button>
+          <button class="chip amber" data-speed="1.5">1,5×</button>
+          <button class="chip amber" data-speed="2">2×</button>
+          <button class="chip amber" data-speed="4">4×</button>
+        </div>
+        <div class="field">
+          <label>Feinregler (nur ausgewählte Szene) <span id="tempoValLbl">1,00×</span></label>
+          <input type="range" class="amber-range" id="tempoSlider" min="0.25" max="4" step="0.05" value="1">
+        </div>
+        <label class="row" style="font-size:13px;cursor:pointer">
+          <input type="checkbox" id="tempoPitch" checked>
+          <span>Tonhöhe beibehalten (kein Micky-Maus-Effekt)</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Ausgewählte Szene bearbeiten</span>
+          <span id="selClipTitle">—</span>
+        </div>
+        <div class="grid-4">
+          <button id="btnActSplit" class="btn-sm btn-blue-soft">✂ Teilen</button>
+          <button id="btnActDup" class="btn-sm">Dupliz.</button>
+          <button id="btnActLeft" class="btn-sm">◀ Links</button>
+          <button id="btnActRight" class="btn-sm">Rechts ▶</button>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Start (In, s) <span id="inLbl">0.0</span></label><input type="number" id="inNum" step="0.1" min="0"></div>
+          <div class="field"><label>Ende (Out, s) <span id="outLbl">0.0</span></label><input type="number" id="outNum" step="0.1" min="0"></div>
+        </div>
+        <button id="btnActDel" class="btn-sm btn-red">Ausgewählte Szene löschen</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Übergang zum nächsten Segment</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Art</label>
+            <select id="transType">
+              <option value="none">Harter Schnitt</option>
+              <option value="crossfade">Überblendung (Crossfade)</option>
+              <option value="fadeblack">Schwarzblende (Fade)</option>
+            </select>
+          </div>
+          <div class="field"><label>Dauer <span id="transDurLbl">0,5 s</span></label><input type="range" id="transDur" min="0" max="2.0" step="0.1" value="0.5"></div>
+        </div>
+        <button id="btnTransAll" class="btn-sm">Übergang auf alle Szenen anwenden</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Originalton der Szene</div>
+        <div class="field"><label>Lautstärke <span id="clipVolLbl">100%</span></label><input type="range" id="clipVol" min="0" max="200" value="100"></div>
+        <div class="grid-2">
+          <div class="field"><label>Fade-In <span id="clipFiLbl">0.0s</span></label><input type="range" id="clipFi" min="0" max="3" step="0.1" value="0"></div>
+          <div class="field"><label>Fade-Out <span id="clipFoLbl">0.0s</span></label><input type="range" id="clipFo" min="0" max="3" step="0.1" value="0"></div>
+        </div>
+        <div class="grid-2">
+          <button id="btnClipMute" class="btn-sm">Ton: An</button>
+          <button id="btnAudioAll" class="btn-sm">Auf alle Szenen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LOOK (Format, Ausschnitt, HDR-Fix & Filter) -->
+    <section class="pane" id="pane-look">
+      <div class="card">
+        <div class="card-title">Seitenverhältnis &amp; Ausschnitt</div>
+        <div class="chip-row" id="aspectChips">
+          <button class="chip active" data-aspect="original">Original</button>
+          <button class="chip" data-aspect="9:16">9:16</button>
+          <button class="chip" data-aspect="16:9">16:9</button>
+          <button class="chip" data-aspect="1:1">1:1</button>
+          <button class="chip" data-aspect="4:5">4:5</button>
+        </div>
+        <div class="field">
+          <label>Einpassen</label>
+          <select id="fitMode">
+            <option value="cover">Ausfüllen (Crop)</option>
+            <option value="blur">Einpassen (Unscharfer Hintergrund)</option>
+          </select>
+        </div>
+        <div class="field"><label>Zoom / Ausschnitt <span id="cropSLbl">1.00×</span></label><input type="range" id="cropS" min="1" max="3" step="0.02" value="1"></div>
+        <div class="grid-3">
+          <button id="btnRot" class="btn-sm">↻ 90°</button>
+          <button id="btnFlipH" class="btn-sm">⇆ Spieg. H</button>
+          <button id="btnFlipV" class="btn-sm">⇅ Spieg. V</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Filter-Presets &amp; HDR-Fix</div>
+        <div class="chip-row" id="lookChips">
+          <button class="chip active" data-look="original">Original</button>
+          <button class="chip" data-look="hdrfix">HDR-Fix / Vivid</button>
+          <button class="chip" data-look="warm">Warm</button>
+          <button class="chip" data-look="cool">Kühl</button>
+          <button class="chip" data-look="bw">S/W</button>
+          <button class="chip" data-look="kino">Kino</button>
+        </div>
+        <div class="field"><label>Helligkeit <span id="bLbl">100%</span></label><input type="range" id="bRange" min="40" max="180" value="100"></div>
+        <div class="field"><label>Kontrast <span id="cLbl">100%</span></label><input type="range" id="cRange" min="50" max="200" value="100"></div>
+        <div class="field"><label>Sättigung <span id="sLbl">100%</span></label><input type="range" id="sRange" min="0" max="220" value="100"></div>
+        <div class="field"><label>Wärme <span id="wLbl">0</span></label><input type="range" id="wRange" min="-50" max="50" value="0"></div>
+        <div class="field"><label>Vignette <span id="vLbl">0%</span></label><input type="range" id="vRange" min="0" max="100" value="0"></div>
+        <button id="btnLookAll" class="btn-sm btn-cyan-soft">Look auf alle Szenen anwenden</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: OVERLAYS (Text, Logo & Datenschutz-Verpixelung) -->
+    <section class="pane" id="pane-overlays">
+      <div class="card">
+        <div class="card-title">Overlay hinzufügen (ab Playhead)</div>
+        <div class="grid-3">
+          <button id="btnAddText" class="btn-sm btn-blue-soft">+ Text</button>
+          <button id="btnAddLogo" class="btn-sm btn-blue-soft">+ Logo</button>
+          <button id="btnAddBlur" class="btn-sm btn-amber">+ Verpixeln</button>
+        </div>
+        <div id="ovList" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+
+      <div class="card hidden" id="ovEditor">
+        <div class="card-title">
+          <span id="ovEdTitle">Overlay bearbeiten</span>
+          <button id="btnDelOv" class="btn-sm btn-red">Löschen</button>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Start (s)</label><input type="number" id="ovStart" step="0.1" min="0"></div>
+          <div class="field"><label>Ende (s)</label><input type="number" id="ovEnd" step="0.1" min="0"></div>
+        </div>
+        <div class="field"><label>Position X <span id="ovXVal">50%</span></label><input type="range" id="ovX" min="0" max="100" value="50"></div>
+        <div class="field"><label>Position Y <span id="ovYVal">50%</span></label><input type="range" id="ovY" min="0" max="100" value="50"></div>
+
+        <div id="ovTextGrp" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+          <input type="text" id="ovText" placeholder="Text eingeben…">
+          <div class="grid-3">
+            <div class="field"><label>Größe</label><input type="number" id="ovSize" min="14" max="140" value="44"></div>
+            <div class="field"><label>Textfarbe</label><input type="color" id="ovColor" value="#ffffff"></div>
+            <div class="field"><label>Boxfarbe</label><input type="color" id="ovBg" value="#000000"></div>
+          </div>
+          <div class="row" style="gap:16px">
+            <label class="row" style="font-size:13px"><input type="checkbox" id="ovBgOn" checked> Hintergrundbox</label>
+            <label class="row" style="font-size:13px"><input type="checkbox" id="ovBold" checked> Fett</label>
+          </div>
+        </div>
+
+        <div id="ovLogoGrp" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+          <div class="field"><label>Größe <span id="ovLogoSLbl">22%</span></label><input type="range" id="ovLogoS" min="5" max="90" value="22"></div>
+          <div class="field"><label>Deckkraft <span id="ovLogoALbl">90%</span></label><input type="range" id="ovLogoA" min="10" max="100" value="90"></div>
+        </div>
+
+        <div id="ovBlurGrp" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+          <div class="field">
+            <label>Datenschutz-Modus</label>
+            <select id="ovBlurMode">
+              <option value="pixel">Verpixeln (Mosaik)</option>
+              <option value="blur">Weichzeichnen</option>
+            </select>
+          </div>
+          <div class="field"><label>Stärke <span id="ovBlurStrLbl">14</span></label><input type="range" id="ovBlurStr" min="4" max="36" value="14"></div>
+          <div class="field"><label>Breite <span id="ovBlurWLbl">26%</span></label><input type="range" id="ovBlurW" min="6" max="90" value="26"></div>
+          <div class="field"><label>Höhe <span id="ovBlurHLbl">22%</span></label><input type="range" id="ovBlurH" min="6" max="90" value="22"></div>
+        </div>
+        <div class="hint">Tipp: Wenn die Vorschau sichtbar ist (S/M/L), kannst du ausgewählte Overlays direkt per Finger auf dem Bild verschieben.</div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MUSIK HOLEN, GENERATOR, VOICEOVER & BEAT-SYNC -->
+    <section class="pane" id="pane-music">
+      <div class="card">
+        <div class="card-title">Offline-Soundtrack-Generator (WAV)</div>
+        <div class="hint">Erzeugt 100 % lokal via Web Audio echte, mischbare Musik (kein Internet nötig).</div>
+        <div class="field">
+          <label>Stil</label>
+          <select id="genPreset">
+            <option value="lofi">Lo-Fi Chill</option>
+            <option value="action">Action-Pulse</option>
+            <option value="pad">Entspanntes Pad</option>
+            <option value="pop">Pop-Groove</option>
+            <option value="cinematic">Cinematic Build-Up</option>
+          </select>
+        </div>
+        <div class="field"><label>BPM <span id="genBpmLbl">105</span></label><input type="range" id="genBpm" min="60" max="160" value="105"></div>
+        <div class="field">
+          <label>Dauer</label>
+          <select id="genDurSel">
+            <option value="15">15 Sekunden</option>
+            <option value="30" selected>30 Sekunden</option>
+            <option value="60">60 Sekunden</option>
+            <option value="video">Videolänge (max. 90s)</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <button id="btnGenPreview" class="btn-blue-soft">▶ Vorhören</button>
+          <button id="btnGenInsert" class="btn-amber">Erzeugen &amp; Einfügen</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Eigene Musik &amp; Voiceover <span id="musBadge" class="hint">Keine</span></div>
+        <div class="grid-2">
+          <button id="btnImportAudio" class="btn-blue-soft">Eigene Audiodatei laden</button>
+          <button id="btnRecVo" class="btn-sm">● Voiceover</button>
+        </div>
+        <div class="hint" id="voStatus">Unterstützt MP3, WAV, M4A, OGG. Voiceover startet am Playhead.</div>
+
+        <div class="field"><label>Musik-Lautstärke <span id="musVolLbl">60%</span></label><input type="range" id="musVol" min="0" max="150" value="60"></div>
+        <div class="field"><label>Voiceover-Lautstärke <span id="voVolLbl">100%</span></label><input type="range" id="voVol" min="0" max="200" value="100"></div>
+        <div class="grid-3">
+          <div class="field"><label>Start-Offset (s)</label><input type="number" id="musOffset" step="0.1" value="0"></div>
+          <div class="field"><label>Fade-In (s)</label><input type="number" id="musFadeIn" step="0.1" min="0" max="10" value="0.0"></div>
+          <div class="field"><label>Fade-Out (s)</label><input type="number" id="musFadeOut" step="0.1" min="0" max="10" value="1.0"></div>
+        </div>
+        <button id="btnRemMusic" class="btn-sm btn-red">Musik entfernen</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Beat-Sync &amp; Action-Höhepunkt</div>
+        <div class="grid-2">
+          <button id="btnAnalyze" class="btn-sm btn-blue-soft">Beats &amp; Drops suchen</button>
+          <button id="btnFindPeak" class="btn-sm btn-amber">Bewegungs-Höhepunkt suchen</button>
+        </div>
+        <div class="grid-2">
+          <button id="btnAlignDrop" class="btn-sm btn-amber">Musik-Drop auf Höhepunkt</button>
+          <button id="btnAutoCut" class="btn-sm">Im Takt schneiden (Auto-Cut)</button>
+        </div>
+        <div class="grid-2">
+          <button id="btnSetPeak" class="btn-sm">★ Höhepunkt hier</button>
+          <button id="btnSnapToggle2" class="btn-sm">🧲 Snap auf Takt</button>
+        </div>
+        <div class="hint" id="syncHint">Tipp: Analysiere Beats und richte den Musik-Drop auf deinen Höhepunkt (★) aus.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Musik-Quellen (extern)</div>
+        <div class="music-link-card">
+          <div><strong>Pixabay Music</strong><div class="desc">MP3 herunterladen → oben bei „Eigene Audiodatei laden“ auswählen</div></div>
+          <a href="https://pixabay.com/music/" target="_blank" rel="noopener" class="btn btn-sm btn-blue-soft">Öffnen ↗</a>
+        </div>
+        <div class="music-link-card">
+          <div><strong>Mixkit Music</strong><div class="desc">MP3 herunterladen → oben bei „Eigene Audiodatei laden“ auswählen</div></div>
+          <a href="https://mixkit.co/free-stock-music/" target="_blank" rel="noopener" class="btn btn-sm btn-blue-soft">Öffnen ↗</a>
+        </div>
+        <div class="music-link-card">
+          <div><strong>YouTube Audio-Mediathek</strong><div class="desc">MP3 herunterladen → oben bei „Eigene Audiodatei laden“ auswählen</div></div>
+          <a href="https://studio.youtube.com/" target="_blank" rel="noopener" class="btn btn-sm btn-blue-soft">Öffnen ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: EXPORT (4-Wege-Speichersystem + Diagnose + Foto/GIF) -->
+    <section class="pane" id="pane-export">
+      <div class="card">
+        <div class="card-title">
+          <span>1. Umgebungs-Diagnose</span>
+          <span id="diagEnvBadge" class="badge badge-ok">Prüfe…</span>
+        </div>
+        <div id="diagPills" class="row" style="gap:6px"></div>
+        <div id="diagAdvice" class="hint" style="color:#fde68a"></div>
+        <button id="btnDownloadTest" class="btn-sm btn-amber">1-KB Download-Test</button>
+        <div class="hint" id="diagTestStatus">Testet sofort, ob dieser Browser Dateien wirklich abspeichert.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">2. Video exportieren (Echtzeit)</div>
+        <div class="grid-3">
+          <div class="field"><label>Auflösung</label><select id="expRes"><option value="720" selected>720p</option><option value="1080">1080p</option></select></div>
+          <div class="field"><label>FPS</label><select id="expFps"><option value="30" selected>30</option><option value="24">24</option></select></div>
+          <div class="field"><label>Qualität</label><select id="expBps"><option value="2500000">Kompakt</option><option value="5000000" selected>Standard</option><option value="8000000">Hoch</option></select></div>
+        </div>
+        <div class="hint" id="expSizeEst">Geschätzte Größe: —</div>
+        <button id="btnRunExport" class="btn-green">Video jetzt exportieren</button>
+
+        <div id="expProgWrap" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+          <div class="progress-bar"><div class="progress-fill" id="expProgFill"></div></div>
+          <div class="row" style="justify-content:space-between;font-size:12px">
+            <span id="expProgTxt">0%</span>
+            <button id="btnCancelExp" class="btn-sm btn-red">Abbrechen</button>
+          </div>
+        </div>
+
+        <div id="expErrBox" class="hidden card warn-card" style="padding:10px">
+          <strong style="color:#fecaca">Export-Fehler</strong>
+          <div class="hint" id="expErrText" style="color:#fecaca"></div>
+        </div>
+      </div>
+
+      <!-- 4-Wege-Speicherkarte nach Export -->
+      <div class="card ok-card hidden" id="expResultCard">
+        <div class="card-title">
+          <span style="color:#86efac">✓ 3. Fertig – jetzt speichern!</span>
+          <span id="expResBadge" class="badge badge-ok">MP4</span>
+        </div>
+        <video id="expPreviewVideo" class="exp-player" controls playsinline></video>
+        <div class="grid-2">
+          <button id="btnExpM5" class="btn-sm">⟲ -5s</button>
+          <button id="btnExpP5" class="btn-sm">+5s ⟳</button>
+        </div>
+        <div class="filename-box">
+          <span id="expFilenameLbl">PixelCut.mp4</span>
+          <button id="btnCopyName" class="btn-xs">Kopieren</button>
+        </div>
+        <div class="hint" id="expResMeta">Dauer: — · Größe: —</div>
+        <button id="btnWay1Share" class="btn-blue">1. Teilen / Google Fotos</button>
+        <div class="hint hidden" id="way1Hint" style="color:#fde68a"></div>
+        <button id="btnWay2Picker" class="btn-amber">2. Speicherort wählen</button>
+        <div class="hint hidden" id="way2Hint"></div>
+        <a id="btnWay3Download" class="btn btn-green" download="PixelCut.mp4">3. In Downloads speichern</a>
+        <div class="hint" id="way4Status" style="color:#86efac">4. Automatisch im In-App-Tresor gesichert.</div>
+      </div>
+
+      <!-- In-App-Tresor (IndexedDB + In-Memory Fallback) -->
+      <div class="card">
+        <div class="card-title">
+          <span>4. Meine letzten Exporte (Tresor)</span>
+          <span id="vaultUsage" class="hint">Lade…</span>
+        </div>
+        <div id="vaultList" style="display:flex;flex-direction:column;gap:8px">
+          <div class="hint">Noch keine Exporte im Tresor.</div>
+        </div>
+      </div>
+
+      <details>
+        <summary>Wo finde ich das Video in Google Fotos?</summary>
+        <ol>
+          <li><strong>Files by Google:</strong> App öffnen → <strong>Downloads</strong> → nach <strong>PixelCut</strong> suchen.</li>
+          <li><strong>Google Fotos:</strong> Unten auf <strong>Sammlungen</strong> → <strong>Auf diesem Gerät</strong> → <strong>Download</strong>.</li>
+          <li><strong>Sicherung einschalten:</strong> Google Fotos → Profilbild → <strong>Einstellungen</strong> → <strong>Sicherung</strong> → <strong>Geräteordner</strong> → <strong>Download</strong> aktivieren.</li>
+        </ol>
+      </details>
+
+      <!-- Standbild & GIF -->
+      <div class="card">
+        <div class="card-title">Extras: Standbild (Foto) &amp; GIF</div>
+        <div class="grid-2">
+          <button id="btnSnapPng" class="btn-sm btn-blue-soft">Foto (PNG)</button>
+          <button id="btnSnapJpg" class="btn-sm btn-blue-soft">Foto (JPG)</button>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label>GIF Dauer (s)</label><input type="number" id="gifDur" min="2" max="5" step="0.5" value="2.5"></div>
+          <div class="field"><label>FPS</label><input type="number" id="gifFps" min="8" max="12" value="10"></div>
+          <div class="field"><label>Breite</label><input type="number" id="gifW" min="240" max="420" step="20" value="320"></div>
+        </div>
+        <button id="btnRunGif" class="btn-sm btn-amber">GIF ab Playhead erstellen</button>
+        <div class="hint" id="gifStatus"></div>
+        <div id="mediaResCard" class="hidden card ok-card" style="padding:10px">
+          <img id="mediaPreviewImg" class="media-preview" alt="Vorschau">
+          <div class="filename-box"><span id="mediaFilenameLbl"></span></div>
+          <div class="grid-2">
+            <button id="btnMediaShare" class="btn-sm btn-blue">Teilen</button>
+            <a id="btnMediaDl" class="btn btn-sm btn-green" download>Speichern</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Feste Bottom Navigation Bar -->
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" data-tab="cut"><span class="ico">✂️</span>Schnitt</button>
+  <button class="tab-btn" data-tab="look"><span class="ico">🎨</span>Look</button>
+  <button class="tab-btn" data-tab="overlays"><span class="ico">🅰</span>Overlays</button>
+  <button class="tab-btn" data-tab="music"><span class="ico">🎵</span>Musik</button>
+  <button class="tab-btn exp" data-tab="export"><span class="ico">⬇</span>Export</button>
+</nav>
+
+<!-- Modal: Zeit-Direkteingabe -->
+<div class="modal-backdrop" id="jumpModal">
+  <div class="modal-box">
+    <h3>Zu Zeitpunkt springen</h3>
+    <div class="hint">Format: <strong>0:45</strong>, <strong>1:12.5</strong> oder direkt Sekunden (z. B. <strong>72.5</strong>).</div>
+    <input type="text" id="jumpInput" placeholder="z. B. 0:45 oder 12.5" inputmode="decimal">
+    <div class="grid-2">
+      <button id="btnJumpCancel" class="btn-sm">Abbrechen</button>
+      <button id="btnJumpGo" class="btn-sm btn-cyan">Springen</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+
+  function fmt(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60), d = Math.floor((sec % 1) * 10);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${d}`;
+  }
+  function fmtDE(sec) { return sec.toFixed(1).replace(".", ",") + " s"; }
+  function fmtMB(bytes) { return `${(bytes / 1024 / 1024).toFixed(2).replace(".", ",")} MB`; }
+  function makeTimestampName(prefix, ext) {
+    const d = new Date(), p = n => String(n).padStart(2, "0");
+    return `${prefix}_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}.${ext}`;
+  }
+  function parseTimeInput(str) {
+    if (!str) return null;
+    const s = str.trim().replace(",", ".");
+    if (s.includes(":")) {
+      const parts = s.split(":").map(Number);
+      if (parts.some(isNaN)) return null;
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    }
+    const n = Number(s);
+    return isNaN(n) ? null : n;
+  }
+
+  // ObjectURLs langlebig halten (kein vorzeitiges revokeObjectURL)
+  const keptUrls = [];
+  function trackUrl(blob) {
+    const url = URL.createObjectURL(blob);
+    keptUrls.push(url);
+    return url;
+  }
+
+  function toast(msg, type = "") {
+    const el = document.createElement("div");
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    $("toasts").appendChild(el);
+    setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 220); }, 3200);
+  }
+
+  /* -----------------------------------------------------------
+     State
+  ----------------------------------------------------------- */
+  const state = {
+    sources: {},
+    segments: [],
+    overlays: [],
+    voiceovers: [],
+    music: null,
+    aspect: "original",
+    selectedSegId: null,
+    selectedOvId: null,
+    playhead: 0,
+    isPlaying: false,
+    wasPlayingBeforeScrub: false,
+    masterMuted: false,
+    preservesPitch: true,
+    snapToBeat: false,
+    tlMode: "scrub",
+    tlCollapsed: false,
+    previewSize: "m",
+    pxPerSec: 32,
+    undo: [],
+    redo: [],
+    isExporting: false,
+    cancelExport: false,
+    lastExport: null,
+    lastMedia: null,
+    voVolume: 100,
+    memVault: [] // Fallback falls IndexedDB blockiert ist
+  };
+
+  function newSeg(sourceId, start, end) {
+    return {
+      id: uid(), sourceId, sourceStart: start, sourceEnd: end,
+      speed: 1, transition: "none", transitionDur: 0.5,
+      fitMode: "cover", cropScale: 1, rotate: 0, flipH: false, flipV: false,
+      brightness: 100, contrast: 100, saturate: 100, warmth: 0, vignette: 0,
+      volume: 100, muted: false, fadeIn: 0, fadeOut: 0,
+      highlightOffset: null
+    };
+  }
+
+  const snapState = () => JSON.stringify({
+    segments: state.segments,
+    overlays: state.overlays.map(o => ({ ...o, img: undefined })),
+    aspect: state.aspect,
+    selectedSegId: state.selectedSegId
+  });
+  function pushUndo() {
+    state.undo.push(snapState());
+    if (state.undo.length > 25) state.undo.shift();
+    state.redo.length = 0;
+    $("btnUndo").disabled = !state.undo.length;
+    $("btnRedo").disabled = !state.redo.length;
+  }
+  function applySnap(str) {
+    const s = JSON.parse(str), imgs = {};
+    state.overlays.forEach(o => { if (o.img) imgs[o.id] = o.img; });
+    state.segments = s.segments;
+    state.overlays = s.overlays.map(o => imgs[o.id] ? { ...o, img: imgs[o.id] } : o);
+    state.aspect = s.aspect;
+    state.selectedSegId = s.selectedSegId;
+    refreshAll();
+  }
+
+  const segDur = seg => Math.max(0.1, (seg.sourceEnd - seg.sourceStart) / Math.max(0.25, seg.speed));
+  const totalDur = () => state.segments.reduce((a, s) => a + segDur(s), 0);
+  function layout() {
+    let t = 0;
+    return state.segments.map((seg, i) => {
+      const dur = segDur(seg);
+      const r = { seg, i, start: t, end: t + dur, dur };
+      t += dur;
+      return r;
+    });
+  }
+  function segAt(time) {
+    const l = layout();
+    if (!l.length) return null;
+    for (let i = 0; i < l.length; i++) {
+      if (time >= l[i].start && time < l[i].end) return { ...l[i], next: l[i + 1] || null };
+    }
+    return { ...l[l.length - 1], next: null };
+  }
+  function activeSeg() {
+    if (!state.segments.length) return null;
+    let s = state.segments.find(x => x.id === state.selectedSegId);
+    if (!s) { s = state.segments[0]; state.selectedSegId = s.id; }
+    return s;
+  }
+  function outDims(maxH = 720) {
+    let ratio = 16 / 9;
+    const first = state.segments[0] && state.sources[state.segments[0].sourceId];
+    if (state.aspect === "original" && first && first.width && first.height) ratio = first.width / first.height;
+    else if (state.aspect === "9:16") ratio = 9 / 16;
+    else if (state.aspect === "16:9") ratio = 16 / 9;
+    else if (state.aspect === "1:1") ratio = 1;
+    else if (state.aspect === "4:5") ratio = 4 / 5;
+    let h = maxH, w = Math.round(h * ratio);
+    if (w % 2) w++;
+    if (h % 2) h++;
+    return { w, h };
+  }
+
+  /* -----------------------------------------------------------
+     Vorschau-Größen & Timeline-Einklappen (Layout-Steuerung)
+  ----------------------------------------------------------- */
+  function setPreviewSize(sz) {
+    state.previewSize = sz;
+    const stage = $("stage");
+    stage.classList.remove("size-off", "size-s", "size-m", "size-l");
+    stage.classList.add(`size-${sz}`);
+    $("miniPlayer").classList.toggle("show", sz === "off");
+    document.querySelectorAll("#previewSizeGroup .seg-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.psize === sz);
+    });
+    try { localStorage.setItem("pixelcut_psize", sz); } catch (_) {}
+  }
+
+  function setTimelineCollapsed(collapsed) {
+    state.tlCollapsed = collapsed;
+    $("timelineBox").classList.toggle("collapsed", collapsed);
+    $("tlAccChevron").textContent = collapsed ? "▲" : "▼";
+    $("btnTlCollapse").textContent = collapsed ? "Ausklappen" : "Einklappen";
+  }
+
+  $("previewSizeGroup").onclick = e => {
+    const sz = e.target.dataset.psize;
+    if (sz) setPreviewSize(sz);
+  };
+  $("btnMiniShow").onclick = () => setPreviewSize("m");
+  $("btnMiniPlay").onclick = () => state.isPlaying ? stopPlay() : startPlay();
+  $("btnMiniM1").onclick = () => requestSeek(state.playhead - 1, true);
+  $("btnMiniP1").onclick = () => requestSeek(state.playhead + 1, true);
+
+  $("tlAccBar").onclick = e => {
+    if (e.target.closest("#btnTlSplitQuick")) return;
+    setTimelineCollapsed(!state.tlCollapsed);
+  };
+  $("btnTlSplitQuick").onclick = e => { e.stopPropagation(); splitHere(); };
+
+  $("btnFocusMode").onclick = () => {
+    setPreviewSize("off");
+    setTimelineCollapsed(true);
+    $("toolsAnchor").scrollIntoView({ behavior: "smooth", block: "start" });
+    toast("Fokus-Modus: Maximale Fläche für Werkzeuge.", "ok");
+  };
+
+  /* -----------------------------------------------------------
+     Audio Engine (max 2 Video-Elemente)
+  ----------------------------------------------------------- */
+  const canvas = $("previewCanvas");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const fxCanvas = document.createElement("canvas");
+  const fxCtx = fxCanvas.getContext("2d");
+
+  const vidA = document.createElement("video");
+  const vidB = document.createElement("video");
+  [vidA, vidB].forEach(v => { v.playsInline = true; v.preload = "auto"; v.crossOrigin = "anonymous"; });
+
+  let audioCtx = null, audioDest = null, gainA = null, gainB = null, musicGain = null;
+  let musicNode = null, voNodes = [];
+  let urlA = "", urlB = "";
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      audioDest = audioCtx.createMediaStreamDestination();
+      gainA = audioCtx.createGain();
+      gainB = audioCtx.createGain();
+      musicGain = audioCtx.createGain();
+      audioCtx.createMediaElementSource(vidA).connect(gainA);
+      gainA.connect(audioCtx.destination);
+      gainA.connect(audioDest);
+      audioCtx.createMediaElementSource(vidB).connect(gainB);
+      gainB.connect(audioCtx.destination);
+      gainB.connect(audioDest);
+      musicGain.connect(audioCtx.destination);
+      musicGain.connect(audioDest);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  }
+
+  function stopExtraAudio() {
+    if (musicNode) { try { musicNode.stop(); musicNode.disconnect(); } catch (_) {} musicNode = null; }
+    voNodes.forEach(n => { try { n.stop(); n.disconnect(); } catch (_) {} });
+    voNodes = [];
+  }
+
+  function startExtraAudio(fromSec) {
+    ensureAudio(); stopExtraAudio();
+    if (state.masterMuted) return;
+    const now = audioCtx.currentTime;
+    if (state.music && state.music.buffer) {
+      const m = state.music, src = audioCtx.createBufferSource();
+      src.buffer = m.buffer;
+      const targetVol = m.volume / 100;
+      musicGain.gain.cancelScheduledValues(now);
+      if (m.fadeIn > 0 && fromSec < m.offset + m.fadeIn) {
+        musicGain.gain.setValueAtTime(0.001, now);
+        musicGain.gain.linearRampToValueAtTime(targetVol, now + m.fadeIn);
+      } else {
+        musicGain.gain.setValueAtTime(targetVol, now);
+      }
+      src.connect(musicGain);
+      const rel = fromSec - m.offset;
+      if (rel >= 0 && rel < m.buffer.duration) src.start(now, rel);
+      else if (rel < 0) src.start(now + Math.abs(rel), 0);
+      musicNode = src;
+    }
+    state.voiceovers.forEach(vo => {
+      if (!vo.buffer || fromSec >= vo.start + vo.duration) return;
+      const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
+      src.buffer = vo.buffer; g.gain.value = (state.voVolume ?? 100) / 100;
+      src.connect(g); g.connect(audioCtx.destination); g.connect(audioDest);
+      const rel = fromSec - vo.start;
+      if (rel >= 0) src.start(now, rel); else src.start(now + Math.abs(rel), 0);
+      voNodes.push(src);
+    });
+  }
+
+  /* -----------------------------------------------------------
+     Pending-Seek-Queue für ruckelfreies Pixel H.265/HEVC Spulen
+  ----------------------------------------------------------- */
+  let pendingSeekTime = null, seekInFlight = false, seekRaf = null;
+
+  function applySnapIfEnabled(t) {
+    if (state.snapToBeat && state.music && state.music.beats.length) {
+      let best = 0.22, near = t;
+      state.music.beats.forEach(b => {
+        const gt = b + state.music.offset;
+        if (Math.abs(gt - t) < best) { best = Math.abs(gt - t); near = gt; }
+      });
+      return near;
+    }
+    return t;
+  }
+
+  function requestSeek(targetTime, isFinal = false) {
+    const total = totalDur();
+    const clamped = clamp(targetTime, 0, total);
+    state.playhead = clamped;
+    pendingSeekTime = clamped;
+    updateTimeUI();
+    if (isFinal) { executePendingSeek(true); return; }
+    if (!seekRaf) {
+      seekRaf = requestAnimationFrame(() => { seekRaf = null; executePendingSeek(false); });
+    }
+  }
+
+  async function executePendingSeek(forceFinal = false) {
+    if (pendingSeekTime === null) return;
+    if (seekInFlight && !forceFinal) return;
+    const target = pendingSeekTime;
+    if (!forceFinal) pendingSeekTime = null;
+    const act = segAt(target); if (!act) return;
+    const src = state.sources[act.seg.sourceId]; if (!src) return;
+
+    seekInFlight = true;
+    $("seekIndicator").classList.add("show");
+    const vt = clamp(act.seg.sourceStart + (target - act.start) * act.seg.speed, 0, Math.max(0, (src.duration || 1) - 0.02));
+
+    if (urlA !== src.url) {
+      urlA = src.url; vidA.src = src.url;
+      await new Promise(r => { vidA.addEventListener("loadedmetadata", r, { once: true }); setTimeout(r, 900); });
+    }
+    if (act.next && act.seg.transition === "crossfade") {
+      const ns = state.sources[act.next.seg.sourceId];
+      if (ns && urlB !== ns.url) { urlB = ns.url; vidB.src = ns.url; }
+    }
+    await new Promise(resolve => {
+      let done = false;
+      const finish = () => { if (done) return; done = true; resolve(); };
+      if (Math.abs((vidA.currentTime || 0) - vt) < 0.03) { finish(); return; }
+      vidA.addEventListener("seeked", finish, { once: true });
+      setTimeout(finish, forceFinal ? 550 : 280);
+      try { vidA.currentTime = vt; } catch (_) { finish(); }
+    });
+    seekInFlight = false;
+    $("seekIndicator").classList.remove("show");
+    renderFrame(target);
+    if (pendingSeekTime !== null && Math.abs(pendingSeekTime - target) > 0.03) executePendingSeek(false);
+    else if (forceFinal) pendingSeekTime = null;
+  }
+
+  function beginScrubSession() {
+    state.wasPlayingBeforeScrub = state.isPlaying;
+    if (state.isPlaying) stopPlay(true);
+  }
+  function endScrubSession(finalTime) {
+    requestSeek(finalTime, true);
+    if (state.wasPlayingBeforeScrub) { state.wasPlayingBeforeScrub = false; startPlay(); }
+  }
+
+  /* Master-Scrub Events */
+  const masterWrap = $("masterScrubWrap"), scrubTooltip = $("scrubTooltip");
+  let masterScrubbing = false;
+  function timeFromMasterEvent(e) {
+    const r = $("masterScrubTrack").getBoundingClientRect();
+    return clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1) * totalDur();
+  }
+  function updateScrubTooltip(t) {
+    const total = totalDur(), pct = total > 0 ? clamp((t / total) * 100, 0, 100) : 0;
+    const act = segAt(t), sNum = act ? act.i + 1 : 0;
+    scrubTooltip.textContent = `${fmt(t)} · Szene ${sNum} · ${Math.round(pct)}%`;
+    scrubTooltip.style.left = `${clamp(pct, 12, 88)}%`;
+    scrubTooltip.classList.add("show");
+  }
+  masterWrap.addEventListener("pointerdown", e => {
+    if (!state.segments.length) return;
+    masterScrubbing = true; masterWrap.classList.add("scrubbing");
+    masterWrap.setPointerCapture(e.pointerId); beginScrubSession();
+    const t = applySnapIfEnabled(timeFromMasterEvent(e));
+    updateScrubTooltip(t); requestSeek(t, false);
+  });
+  masterWrap.addEventListener("pointermove", e => {
+    if (!masterScrubbing) return;
+    const t = applySnapIfEnabled(timeFromMasterEvent(e));
+    updateScrubTooltip(t); requestSeek(t, false);
+  });
+  const endMasterScrub = e => {
+    if (!masterScrubbing) return;
+    masterScrubbing = false; masterWrap.classList.remove("scrubbing");
+    scrubTooltip.classList.remove("show");
+    endScrubSession(applySnapIfEnabled(timeFromMasterEvent(e)));
+  };
+  masterWrap.addEventListener("pointerup", endMasterScrub);
+  masterWrap.addEventListener("pointercancel", endMasterScrub);
+
+  /* Minimap Events */
+  const minimapWrap = $("minimapWrap");
+  let mmScrubbing = false;
+  function timeFromMinimap(e) {
+    const r = minimapWrap.getBoundingClientRect();
+    return clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1) * totalDur();
+  }
+  function centerTimelineOn(time) {
+    const vp = $("tlViewport");
+    vp.scrollLeft = Math.max(0, 46 + time * state.pxPerSec - vp.clientWidth / 2);
+  }
+  minimapWrap.addEventListener("pointerdown", e => {
+    if (!state.segments.length) return;
+    mmScrubbing = true; minimapWrap.setPointerCapture(e.pointerId); beginScrubSession();
+    const t = timeFromMinimap(e); centerTimelineOn(t); requestSeek(t, false);
+  });
+  minimapWrap.addEventListener("pointermove", e => {
+    if (!mmScrubbing) return;
+    const t = timeFromMinimap(e); centerTimelineOn(t); requestSeek(t, false);
+  });
+  const endMm = e => {
+    if (!mmScrubbing) return;
+    mmScrubbing = false;
+    const t = timeFromMinimap(e); centerTimelineOn(t); endScrubSession(t);
+  };
+  minimapWrap.addEventListener("pointerup", endMm);
+  minimapWrap.addEventListener("pointercancel", endMm);
+
+  /* Ruler & Playhead-Knob Events */
+  let rulerScrubbing = false;
+  function timeFromRuler(e) {
+    const r = $("ruler").getBoundingClientRect();
+    return applySnapIfEnabled(clamp((e.clientX - r.left - 46) / state.pxPerSec, 0, totalDur()));
+  }
+  function maybeAutoScroll(clientX) {
+    const vp = $("tlViewport"), vr = vp.getBoundingClientRect();
+    if (clientX > vr.right - 28) vp.scrollLeft += 14;
+    else if (clientX < vr.left + 58) vp.scrollLeft -= 14;
+  }
+  function startRulerScrub(e) {
+    if (!state.segments.length) return;
+    rulerScrubbing = true; e.currentTarget.setPointerCapture(e.pointerId); beginScrubSession();
+    const t = timeFromRuler(e); updateScrubTooltip(t); requestSeek(t, false);
+  }
+  function moveRulerScrub(e) {
+    if (!rulerScrubbing) return;
+    maybeAutoScroll(e.clientX);
+    const t = timeFromRuler(e); updateScrubTooltip(t); requestSeek(t, false);
+  }
+  function endRulerScrub(e) {
+    if (!rulerScrubbing) return;
+    rulerScrubbing = false; scrubTooltip.classList.remove("show");
+    endScrubSession(timeFromRuler(e));
+  }
+  $("ruler").addEventListener("pointerdown", startRulerScrub);
+  $("ruler").addEventListener("pointermove", moveRulerScrub);
+  $("ruler").addEventListener("pointerup", endRulerScrub);
+  $("ruler").addEventListener("pointercancel", endRulerScrub);
+  $("playheadKnob").addEventListener("pointerdown", e => { e.stopPropagation(); startRulerScrub(e); });
+  $("playheadKnob").addEventListener("pointermove", moveRulerScrub);
+  $("playheadKnob").addEventListener("pointerup", endRulerScrub);
+  $("playheadKnob").addEventListener("pointercancel", endRulerScrub);
+  $("tlViewport").addEventListener("scroll", updateMinimapWindow);
+
+  /* -----------------------------------------------------------
+     WebM EBML Duration Patch
+  ----------------------------------------------------------- */
+  async function patchWebmDuration(blob, durationSec) {
+    try {
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      for (let i = 0; i < Math.min(buf.length - 12, 4096); i++) {
+        if (buf[i] === 0x44 && buf[i + 1] === 0x89) {
+          const sz = buf[i + 2];
+          if (sz === 0x88 || sz === 0x84) {
+            const view = new DataView(buf.buffer), ms = Math.max(100, durationSec * 1000);
+            if (sz === 0x88) view.setFloat64(i + 3, ms, false);
+            else view.setFloat32(i + 3, ms, false);
+            return new Blob([buf], { type: blob.type });
+          }
+        }
+      }
+      return blob;
+    } catch (_) { return blob; }
+  }
+
+  /* -----------------------------------------------------------
+     Canvas Rendering & Playback
+  ----------------------------------------------------------- */
+  function syncCanvasSize() {
+    const d = outDims(720);
+    if (canvas.width !== d.w || canvas.height !== d.h) { canvas.width = d.w; canvas.height = d.h; }
+    $("aspectLabel").textContent = state.aspect === "original" ? "Original" : state.aspect;
+  }
+  function filterStr(seg) {
+    let b = seg.brightness, c = seg.contrast, s = seg.saturate, ex = "";
+    if (seg.warmth > 0) ex += ` sepia(${seg.warmth * 0.6}%) saturate(${100 + seg.warmth * 0.6}%)`;
+    else if (seg.warmth < 0) ex += ` hue-rotate(${seg.warmth * 0.5}deg)`;
+    return `brightness(${b}%) contrast(${c}%) saturate(${s}%)${ex}`;
+  }
+  function drawVid(tc, video, seg, W, H, alpha = 1) {
+    if (!video || video.readyState < 2 || !video.videoWidth) return;
+    tc.save(); tc.globalAlpha = alpha;
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (seg.fitMode === "blur") {
+      tc.save(); tc.filter = `${filterStr(seg)} blur(18px) brightness(70%)`;
+      const bs = Math.max(W / vw, H / vh) * 1.12;
+      tc.drawImage(video, (W - vw * bs) / 2, (H - vh * bs) / 2, vw * bs, vh * bs); tc.restore();
+    }
+    tc.filter = filterStr(seg);
+    tc.translate(W / 2, H / 2);
+    tc.rotate((seg.rotate || 0) * Math.PI / 180);
+    tc.scale(seg.flipH ? -1 : 1, seg.flipV ? -1 : 1);
+    const rot90 = Math.abs(seg.rotate || 0) % 180 === 90;
+    const ew = rot90 ? vh : vw, eh = rot90 ? vw : vh;
+    const sc = (seg.fitMode === "cover" ? Math.max(W / ew, H / eh) : Math.min(W / ew, H / eh)) * (seg.cropScale || 1);
+    tc.drawImage(video, -(vw * sc) / 2, -(vh * sc) / 2, vw * sc, vh * sc);
+    tc.restore();
+    if (seg.vignette > 0) {
+      const gr = tc.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72);
+      gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(0,0,0,${(seg.vignette / 100) * 0.72})`);
+      tc.fillStyle = gr; tc.fillRect(0, 0, W, H);
+    }
+  }
+  function drawOverlays(tc, time, W, H) {
+    state.overlays.forEach(ov => {
+      if (time < ov.start || time > ov.end) return;
+      const cx = (ov.x / 100) * W, cy = (ov.y / 100) * H;
+      if (ov.type === "blur") {
+        const rw = Math.max(12, Math.round((ov.w / 100) * W)), rh = Math.max(12, Math.round((ov.h / 100) * H));
+        const rx = clamp(Math.round(cx - rw / 2), 0, W - 2), ry = clamp(Math.round(cy - rh / 2), 0, H - 2);
+        const cw = Math.min(rw, W - rx), ch = Math.min(rh, H - ry);
+        if (ov.mode === "pixel") {
+          const f = clamp(ov.strength || 14, 4, 36);
+          const sw = Math.max(2, Math.round(cw / f)), sh = Math.max(2, Math.round(ch / f));
+          fxCanvas.width = sw; fxCanvas.height = sh; fxCtx.imageSmoothingEnabled = false;
+          fxCtx.drawImage(tc.canvas, rx, ry, cw, ch, 0, 0, sw, sh);
+          tc.save(); tc.imageSmoothingEnabled = false; tc.drawImage(fxCanvas, 0, 0, sw, sh, rx, ry, cw, ch); tc.restore();
+        } else {
+          tc.save(); tc.beginPath(); tc.rect(rx, ry, cw, ch); tc.clip();
+          tc.filter = `blur(${clamp(ov.strength || 12, 4, 30)}px)`; tc.drawImage(tc.canvas, 0, 0); tc.restore();
+        }
+        if (ov.id === state.selectedOvId && !state.isExporting) {
+          tc.save(); tc.strokeStyle = "#f472b6"; tc.setLineDash([6, 4]); tc.lineWidth = 2; tc.strokeRect(rx, ry, cw, ch); tc.restore();
+        }
+      } else if (ov.type === "logo" && ov.img) {
+        const lw = (ov.scale / 100) * W, lh = lw * (ov.img.height / Math.max(1, ov.img.width));
+        tc.save(); tc.globalAlpha = (ov.alpha ?? 90) / 100; tc.drawImage(ov.img, cx - lw / 2, cy - lh / 2, lw, lh); tc.restore();
+      } else if (ov.type === "text") {
+        const fs = Math.round((ov.fontSize || 44) * (W / 720));
+        tc.save(); tc.font = `${ov.bold !== false ? "700" : "400"} ${fs}px system-ui`;
+        tc.textAlign = "center"; tc.textBaseline = "middle";
+        const tw = tc.measureText(ov.text || "Text").width;
+        if (ov.bgEnabled) {
+          tc.fillStyle = ov.bgColor || "#000"; tc.globalAlpha = 0.68;
+          tc.fillRect(cx - tw / 2 - 14, cy - fs * 0.72, tw + 28, fs * 1.44); tc.globalAlpha = 1;
+        }
+        tc.fillStyle = ov.color || "#fff"; tc.fillText(ov.text || "Text", cx, cy); tc.restore();
+      }
+    });
+  }
+  function renderFrame(time) {
+    const W = canvas.width, H = canvas.height;
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    const act = segAt(time); if (!act) return;
+    drawVid(ctx, vidA, act.seg, W, H, 1);
+    const left = act.end - time;
+    if (act.seg.transition !== "none" && act.seg.transitionDur > 0 && left < act.seg.transitionDur) {
+      const p = clamp(1 - left / Math.max(0.05, act.seg.transitionDur), 0, 1);
+      if (act.seg.transition === "fadeblack") { ctx.fillStyle = `rgba(0,0,0,${p})`; ctx.fillRect(0, 0, W, H); }
+      else if (act.seg.transition === "crossfade" && act.next) drawVid(ctx, vidB, act.next.seg, W, H, p);
+    }
+    drawOverlays(ctx, time, W, H);
+  }
+
+  let rafId = null, lastTs = 0;
+  function applyPitchAndRate(v, rate) {
+    v.playbackRate = clamp(rate, 0.25, 4);
+    if ("preservesPitch" in v) v.preservesPitch = state.preservesPitch;
+    if ("webkitPreservesPitch" in v) v.webkitPreservesPitch = state.preservesPitch;
+  }
+  function startPlay() {
+    if (!state.segments.length) return;
+    ensureAudio();
+    if (state.playhead >= totalDur() - 0.05) state.playhead = 0;
+    state.isPlaying = true; lastTs = performance.now();
+    $("btnPlay").textContent = "❚❚"; $("btnMiniPlay").textContent = "❚❚";
+    startExtraAudio(state.playhead); tick();
+  }
+  function stopPlay(keepScrubFlag = false) {
+    state.isPlaying = false;
+    if (!keepScrubFlag) state.wasPlayingBeforeScrub = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    vidA.pause(); vidB.pause(); stopExtraAudio();
+    $("btnPlay").textContent = "▶"; $("btnMiniPlay").textContent = "▶";
+  }
+  function tick() {
+    if (!state.isPlaying) return;
+    const now = performance.now(), dt = Math.min(0.1, (now - lastTs) / 1000); lastTs = now;
+    state.playhead += dt;
+    const total = totalDur();
+    if (state.playhead >= total) { state.playhead = total; renderFrame(state.playhead); updateTimeUI(); stopPlay(); return; }
+    const act = segAt(state.playhead);
+    if (act) {
+      const seg = act.seg, src = state.sources[seg.sourceId];
+      const rel = state.playhead - act.start, vt = seg.sourceStart + rel * seg.speed;
+      if (src) {
+        if (urlA !== src.url) { urlA = src.url; vidA.src = src.url; vidA.currentTime = vt; }
+        applyPitchAndRate(vidA, seg.speed);
+        if (vidA.paused) vidA.play().catch(() => {});
+        if (Math.abs(vidA.currentTime - vt) > 0.28) try { vidA.currentTime = vt; } catch (_) {}
+        if (gainA) {
+          let g = (state.masterMuted || seg.muted) ? 0 : (seg.volume / 100);
+          if (seg.fadeIn > 0 && rel < seg.fadeIn) g *= rel / seg.fadeIn;
+          const left = act.end - state.playhead;
+          if (seg.fadeOut > 0 && left < seg.fadeOut) g *= Math.max(0, left / seg.fadeOut);
+          gainA.gain.value = g;
+        }
+      }
+    }
+    if (musicGain && state.music && !state.masterMuted) {
+      const left = total - state.playhead;
+      if (state.music.fadeOut > 0 && left < state.music.fadeOut) {
+        musicGain.gain.value = (state.music.volume / 100) * Math.max(0, left / state.music.fadeOut);
+      }
+    }
+    renderFrame(state.playhead); updateTimeUI();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  /* -----------------------------------------------------------
+     UI Sync: Time, Minimap, Timeline & Tempo
+  ----------------------------------------------------------- */
+  function updateMinimapWindow() {
+    const vp = $("tlViewport");
+    const innerW = Math.max(1, $("tlInner").scrollWidth - 46);
+    $("minimapWindow").style.left = `${clamp(vp.scrollLeft / innerW, 0, 1) * 100}%`;
+    $("minimapWindow").style.width = `${clamp(vp.clientWidth / Math.max(1, innerW), 0.05, 1) * 100}%`;
+  }
+  function updateTimeUI() {
+    const total = totalDur(), pct = total > 0 ? clamp((state.playhead / total) * 100, 0, 100) : 0;
+    $("tcNow").textContent = fmt(state.playhead);
+    $("tcTotal").textContent = fmt(total);
+    $("miniTime").textContent = fmt(state.playhead);
+    $("playhead").style.left = `${46 + state.playhead * state.pxPerSec}px`;
+    $("masterScrubFill").style.width = `${pct}%`;
+    $("masterScrubHandle").style.left = `${pct}%`;
+    $("minimapHead").style.left = `${pct}%`;
+    const warn = $("warnBanner");
+    if (total > 600) { warn.classList.add("show"); $("warnText").textContent = `Gesamtlänge ${fmt(total)} (>10 Min): Hoher RAM-/Akku-Bedarf beim Browser-Export.`; }
+    else warn.classList.remove("show");
+  }
+  function updateTempoUI() {
+    const seg = activeSeg();
+    const chips = document.querySelectorAll("#tempoChips .chip");
+    if (!seg) {
+      $("tempoSceneInfo").textContent = "Keine Szene";
+      $("tempoValLbl").textContent = "1,00×";
+      $("tlTempoPill").textContent = "1,00×";
+      return;
+    }
+    const idx = state.segments.findIndex(s => s.id === seg.id) + 1;
+    const lbl = `${seg.speed.toFixed(2).replace(".", ",")}×`;
+    $("tempoSceneInfo").textContent = `Szene ${idx} (${fmtDE(seg.sourceEnd - seg.sourceStart)} → ${fmtDE(segDur(seg))})`;
+    $("tempoValLbl").textContent = lbl;
+    $("tlTempoPill").textContent = lbl;
+    $("tempoSlider").value = seg.speed;
+    chips.forEach(c => c.classList.toggle("active", Math.abs(Number(c.dataset.speed) - seg.speed) < 0.01));
+  }
+  function renderTimeline() {
+    const total = Math.max(totalDur(), state.music ? state.music.duration + state.music.offset : 0, 8);
+    const px = state.pxPerSec, w = Math.ceil(total * px + 140);
+    $("tlInner").style.width = `${w}px`;
+    $("tlSceneBadge").textContent = `${state.segments.length} ${state.segments.length === 1 ? "Szene" : "Szenen"} · ${fmt(totalDur())}`;
+
+    const ruler = $("ruler"); ruler.innerHTML = "";
+    const step = px >= 50 ? 1 : px >= 24 ? 2 : 5;
+    for (let s = 0; s <= Math.ceil(total); s += step) {
+      const t = document.createElement("div"); t.className = "tick"; t.style.left = `${46 + s * px}px`; t.textContent = fmt(s).slice(0, 5); ruler.appendChild(t);
+    }
+
+    const lv = $("laneVideo"); lv.innerHTML = "";
+    const cuts = $("masterScrubCuts"); cuts.innerHTML = "";
+    const mm = $("minimapClips"); mm.innerHTML = "";
+    const realTotal = Math.max(0.1, totalDur());
+
+    layout().forEach(({ seg, i, start, dur }) => {
+      if (i > 0) {
+        const cm = document.createElement("div"); cm.className = "master-cut-mark";
+        cm.style.left = `${(start / realTotal) * 100}%`; cuts.appendChild(cm);
+      }
+      const mb = document.createElement("div");
+      mb.className = `mm-clip ${seg.id === state.selectedSegId ? "selected" : ""}`;
+      mb.style.left = `${(start / realTotal) * 100}%`; mb.style.width = `${Math.max(0.6, (dur / realTotal) * 100)}%`;
+      mm.appendChild(mb);
+
+      const el = document.createElement("div");
+      el.className = `clip ${seg.id === state.selectedSegId ? "selected" : ""}`;
+      el.style.left = `${start * px}px`; el.style.width = `${Math.max(18, dur * px - 2)}px`;
+      const badge = Math.abs(seg.speed - 1) > 0.01 ? `<span class="speed-badge">${seg.speed.toFixed(seg.speed % 1 ? 1 : 0)}×</span>` : "";
+      el.innerHTML = `<div class="clip-top">Szene ${i + 1} ${badge}</div><div class="clip-sub">${fmtDE(dur)}</div>`;
+      if (seg.highlightOffset !== null) {
+        const pin = document.createElement("div"); pin.className = "hl-pin"; pin.style.left = `${(seg.highlightOffset / seg.speed) * px}px`; el.appendChild(pin);
+      }
+      el.addEventListener("click", e => {
+        const r = el.getBoundingClientRect();
+        const frac = clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1);
+        state.selectedSegId = seg.id; state.selectedOvId = null;
+        renderTimeline(); syncInspector(); requestSeek(start + frac * dur, true);
+      });
+      lv.appendChild(el);
+    });
+
+    const lo = $("laneOv"); lo.innerHTML = "";
+    state.overlays.forEach(ov => {
+      const el = document.createElement("div");
+      el.className = `ov-bar ${ov.type} ${ov.id === state.selectedOvId ? "selected" : ""}`;
+      el.style.left = `${ov.start * px}px`; el.style.width = `${Math.max(18, (ov.end - ov.start) * px)}px`;
+      el.textContent = ov.type === "text" ? (ov.text || "Text") : ov.type === "logo" ? "Logo" : "Blur";
+      el.onclick = () => { state.selectedOvId = ov.id; switchTab("overlays"); renderTimeline(); renderOvUI(); };
+      lo.appendChild(el);
+    });
+
+    const lvo = $("laneVo"); lvo.innerHTML = "";
+    state.voiceovers.forEach(vo => {
+      const el = document.createElement("div"); el.className = "vo-bar";
+      el.style.left = `${vo.start * px}px`; el.style.width = `${Math.max(18, vo.duration * px)}px`; el.textContent = vo.name; lvo.appendChild(el);
+    });
+
+    drawWave(w); updateTempoUI(); updateTimeUI(); updateMinimapWindow();
+    $("emptyState").classList.toggle("hidden", state.segments.length > 0);
+  }
+  function drawWave(innerW) {
+    const wc = $("waveCanvas"), w = Math.max(200, innerW - 46);
+    wc.width = w; wc.height = 34; const g = wc.getContext("2d"); g.clearRect(0, 0, w, 34);
+    if (!state.music || !state.music.peaks.length) return;
+    const m = state.music, px = state.pxPerSec, pps = m.peaks.length / m.duration;
+    g.fillStyle = "rgba(34,211,238,0.52)";
+    for (let x = 0; x < w; x++) {
+      const t = (x - m.offset * px) / px; if (t < 0 || t > m.duration) continue;
+      const h = Math.max(2, (m.peaks[Math.floor(t * pps)] || 0) * 30);
+      g.fillRect(x, (34 - h) / 2, 1, h);
+    }
+    g.strokeStyle = "#f59e0b"; g.lineWidth = 1;
+    (m.beats || []).forEach(b => { const x = (b + m.offset) * px; if (x >= 0 && x <= w) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 34); g.stroke(); } });
+    g.strokeStyle = "#f472b6"; g.lineWidth = 2;
+    (m.drops || []).forEach(d => { const x = (d + m.offset) * px; if (x >= 0 && x <= w) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 34); g.stroke(); } });
+  }
+
+  /* -----------------------------------------------------------
+     Medien-Import & Demo-Generator
+  ----------------------------------------------------------- */
+  async function addVideoFiles(files) {
+    if (!files || !files.length) return;
+    pushUndo(); let count = 0;
+    for (const file of files) {
+      try {
+        const url = URL.createObjectURL(file);
+        const meta = await probeVideo(url);
+        const id = uid();
+        state.sources[id] = { id, name: file.name || "Video.mp4", url, ...meta };
+        const seg = newSeg(id, 0, meta.duration);
+        state.segments.push(seg);
+        if (!state.selectedSegId) state.selectedSegId = seg.id;
+        count++;
+      } catch (_) { toast(`Datei „${file.name}“ konnte nicht geladen werden.`, "err"); }
+    }
+    if (count) { toast(`${count} Video(s) geladen.`, "ok"); refreshAll(); requestSeek(state.playhead, true); }
+  }
+  function probeVideo(url) {
+    return new Promise((res, rej) => {
+      const v = document.createElement("video"); v.preload = "metadata"; v.muted = true; v.playsInline = true;
+      const to = setTimeout(() => rej(), 10000);
+      v.onloadedmetadata = () => {
+        clearTimeout(to);
+        const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : 1;
+        res({ duration: Math.max(0.2, dur), width: v.videoWidth || 1280, height: v.videoHeight || 720 });
+      };
+      v.onerror = () => { clearTimeout(to); rej(); };
+      v.src = url;
+    });
+  }
+
+  async function generateDemo() {
+    toast("Erzeuge Demo-Clip…");
+    ensureAudio();
+    const c = document.createElement("canvas"); c.width = 640; c.height = 360;
+    const g = c.getContext("2d");
+    const stream = c.captureStream(24);
+    const osc = audioCtx.createOscillator(), og = audioCtx.createGain(), dst = audioCtx.createMediaStreamDestination();
+    osc.type = "triangle"; osc.frequency.value = 180; og.gain.value = 0.06;
+    osc.connect(og); og.connect(dst); osc.start();
+    dst.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+
+    const mime = MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "";
+    const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    const done = new Promise(r => { rec.onstop = r; });
+    rec.start();
+    const start = performance.now();
+    while (performance.now() - start < 4500) {
+      const t = (performance.now() - start) / 1000;
+      const isAction = t >= 1.8 && t <= 3.1;
+      osc.frequency.setValueAtTime(isAction ? 330 : 180 + Math.sin(t * 4) * 30, audioCtx.currentTime);
+      const hue = isAction ? (t * 280) % 360 : (t * 60) % 360;
+      const grad = g.createLinearGradient(0, 0, c.width, c.height);
+      grad.addColorStop(0, `hsl(${hue}, 70%, 24%)`); grad.addColorStop(1, `hsl(${(hue + 80) % 360}, 70%, 12%)`);
+      g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
+      const bx = 320 + Math.sin(t * (isAction ? 14 : 3)) * 180;
+      const by = 180 + Math.cos(t * (isAction ? 11 : 4)) * 75;
+      g.fillStyle = isAction ? "#f59e0b" : "#22d3ee";
+      g.beginPath(); g.arc(bx, by, 26, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#fff"; g.font = "bold 28px system-ui";
+      g.fillText(isAction ? "ACTION-HÖHEPUNKT!" : "PixelCut v2.3 Demo", 28, 52);
+      g.font = "bold 22px monospace"; g.fillText(`${t.toFixed(1)}s`, 28, 330);
+      await new Promise(r => setTimeout(r, 40));
+    }
+    try { osc.stop(); } catch (_) {}
+    rec.stop(); await done;
+    let blob = new Blob(chunks, { type: mime || "video/webm" });
+    blob = await patchWebmDuration(blob, 4.5);
+    const url = URL.createObjectURL(blob);
+    const meta = await probeVideo(url);
+    const id = uid();
+    state.sources[id] = { id, name: "Demo-Clip.webm", url, ...meta };
+    pushUndo();
+    const s1 = newSeg(id, 0, meta.duration / 2), s2 = newSeg(id, meta.duration / 2, meta.duration);
+    state.segments.push(s1, s2); state.selectedSegId = s1.id;
+    refreshAll(); requestSeek(0, true);
+    toast("Demo geladen (2 Szenen mit Ton).", "ok");
+  }
+
+  /* -----------------------------------------------------------
+     Offline Soundtrack Generator (WAV) & Beat-Sync
+  ----------------------------------------------------------- */
+  async function renderSynthBuffer(preset, bpm, durationSec) {
+    const sr = 44100, oac = new OfflineAudioContext(2, Math.ceil(sr * durationSec), sr);
+    const master = oac.createGain(); master.gain.value = 0.5; master.connect(oac.destination);
+    const beat = 60 / bpm;
+    const chords = [[1, 1.2, 1.5], [0.89, 1.12, 1.33], [0.75, 0.94, 1.12], [0.84, 1.0, 1.26]];
+    for (let t = 0; t < durationSec; t += beat) {
+      const step = Math.round(t / beat);
+      if (preset === "action" || preset === "pop" || (preset === "lofi" && step % 2 === 0) || (preset === "cinematic" && t > durationSec * 0.25)) {
+        const osc = oac.createOscillator(), g = oac.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(125, t); osc.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+        g.gain.setValueAtTime(preset === "action" ? 0.9 : 0.65, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        osc.connect(g); g.connect(master); osc.start(t); osc.stop(t + 0.2);
+      }
+      if (step % 4 === 0) {
+        chords[Math.floor(step / 4) % chords.length].forEach(mul => {
+          const osc = oac.createOscillator(), g = oac.createGain();
+          osc.type = preset === "pad" || preset === "cinematic" ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(220 * mul * 0.5, t);
+          g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.12, t + 0.2);
+          g.gain.linearRampToValueAtTime(0.001, Math.min(durationSec, t + beat * 3.9));
+          osc.connect(g); g.connect(master); osc.start(t); osc.stop(Math.min(durationSec, t + beat * 4));
+        });
+      }
+    }
+    return await oac.startRendering();
+  }
+  function setMusicBuffer(audioBuf, name) {
+    const data = audioBuf.getChannelData(0), bars = Math.min(2000, Math.ceil(audioBuf.duration * 16));
+    const step = Math.max(1, Math.floor(data.length / bars)), peaks = new Float32Array(bars);
+    let max = 0.001;
+    for (let i = 0; i < bars; i++) {
+      let s = 0; for (let j = 0; j < step; j += 8) { const v = Math.abs(data[i * step + j] || 0); if (v > s) s = v; }
+      peaks[i] = s; if (s > max) max = s;
+    }
+    for (let i = 0; i < bars; i++) peaks[i] /= max;
+    state.music = {
+      name, buffer: audioBuf, duration: audioBuf.duration,
+      volume: Number($("musVol").value || 60),
+      offset: Number($("musOffset").value || 0),
+      fadeIn: Number($("musFadeIn").value || 0),
+      fadeOut: Number($("musFadeOut").value || 1),
+      peaks, beats: [], drops: []
+    };
+    $("musBadge").textContent = name.slice(0, 22);
+    renderTimeline();
+  }
+  function analyzeBeats() {
+    if (!state.music) return toast("Bitte erst Musik laden oder generieren.", "warn");
+    const m = state.music, p = m.peaks, dt = m.duration / p.length;
+    let avg = 0; for (let i = 0; i < p.length; i++) avg += p[i]; avg /= Math.max(1, p.length);
+    const beats = [], drops = []; let last = -1;
+    for (let i = 2; i < p.length - 2; i++) {
+      if (p[i] > avg * 1.18 && p[i] > p[i - 1] && p[i] >= p[i + 1]) {
+        const t = i * dt;
+        if (t - last > 0.34) { beats.push(t); last = t; if (p[i] - p[i - 2] > 0.22 && p[i] > 0.72) drops.push(t); }
+      }
+    }
+    m.beats = beats; m.drops = drops.length ? drops : beats.filter((_, i) => i % 8 === 0);
+    $("syncHint").textContent = `Gefunden: ${beats.length} Beats & ${m.drops.length} Drops.`;
+    renderTimeline();
+  }
+
+  let genPrevNode = null;
+  $("btnGenPreview").onclick = async () => {
+    if (genPrevNode) { try { genPrevNode.stop(); } catch (_) {} genPrevNode = null; $("btnGenPreview").textContent = "▶ Vorhören"; return; }
+    ensureAudio();
+    const buf = await renderSynthBuffer($("genPreset").value, Number($("genBpm").value), 6);
+    const src = audioCtx.createBufferSource(); src.buffer = buf; src.connect(audioCtx.destination);
+    src.onended = () => { genPrevNode = null; $("btnGenPreview").textContent = "▶ Vorhören"; };
+    src.start(); genPrevNode = src; $("btnGenPreview").textContent = "■ Stopp";
+  };
+  $("btnGenInsert").onclick = async () => {
+    const sel = $("genDurSel").value;
+    const dur = sel === "video" ? clamp(totalDur() || 15, 8, 90) : Number(sel);
+    toast("Erzeuge lokalen Soundtrack…");
+    const buf = await renderSynthBuffer($("genPreset").value, Number($("genBpm").value), dur);
+    setMusicBuffer(buf, `${$("genPreset").value.toUpperCase()} (${$("genBpm").value} BPM)`);
+    analyzeBeats(); toast("Soundtrack eingefügt!", "ok");
+  };
+
+  /* -----------------------------------------------------------
+     IndexedDB Tresor (mit In-Memory Fallback) & 4-Wege-Export
+  ----------------------------------------------------------- */
+  const DB_NAME = "PixelCutVaultDB", STORE = "exports";
+  let vaultDB = null, idbBlocked = false;
+  function openVault() {
+    return new Promise((res, rej) => {
+      try {
+        if (!window.indexedDB) return rej(new Error("kein IDB"));
+        const r = indexedDB.open(DB_NAME, 1);
+        r.onupgradeneeded = e => { const db = e.target.result; if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "id" }); };
+        r.onsuccess = e => { vaultDB = e.target.result; res(vaultDB); };
+        r.onerror = () => rej(r.error);
+      } catch (e) { rej(e); }
+    });
+  }
+  async function saveToVault(entry) {
+    try {
+      const db = vaultDB || await openVault();
+      await new Promise((res, rej) => { const tx = db.transaction(STORE, "readwrite"); tx.objectStore(STORE).put(entry); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      await renderVault();
+    } catch (_) {
+      idbBlocked = true;
+      state.memVault.unshift(entry);
+      $("way4Status").textContent = "4. Hinweis: IndexedDB blockiert – Video liegt im Sitzungs-Speicher.";
+      $("way4Status").style.color = "#fde68a";
+      await renderVault();
+    }
+  }
+  async function deleteFromVault(id) {
+    if (idbBlocked) {
+      state.memVault = state.memVault.filter(x => x.id !== id);
+      await renderVault(); return;
+    }
+    try {
+      const db = vaultDB || await openVault();
+      await new Promise((res, rej) => { const tx = db.transaction(STORE, "readwrite"); tx.objectStore(STORE).delete(id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      await renderVault(); toast("Aus Tresor gelöscht.", "ok");
+    } catch (_) {}
+  }
+  async function renderVault() {
+    const list = $("vaultList");
+    let items = [];
+    try {
+      if (!idbBlocked) {
+        if (navigator.storage && navigator.storage.estimate) {
+          const est = await navigator.storage.estimate();
+          $("vaultUsage").textContent = `${((est.usage || 0) / 1024 / 1024).toFixed(1)} MB belegt`;
+        } else $("vaultUsage").textContent = "IndexedDB";
+        const db = vaultDB || await openVault();
+        items = await new Promise((res, rej) => { const tx = db.transaction(STORE, "readonly"); const rq = tx.objectStore(STORE).getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => rej(rq.error); });
+      } else {
+        $("vaultUsage").textContent = "Sitzungs-Speicher";
+        items = state.memVault;
+      }
+    } catch (_) {
+      idbBlocked = true;
+      $("vaultUsage").textContent = "Sitzungs-Speicher";
+      items = state.memVault;
+    }
+    items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    list.innerHTML = "";
+    if (!items.length) { list.innerHTML = `<div class="hint">Noch keine Exporte im Tresor.</div>`; return; }
+    items.forEach(item => {
+      const url = trackUrl(item.blob);
+      const div = document.createElement("div"); div.className = "vault-item";
+      div.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:nowrap">
+        <div style="min-width:0"><div style="font-weight:700;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.name}</div>
+        <div class="hint">${fmt(item.duration || 0)} · ${fmtMB(item.size || 0)} · ${(item.ext || "MP4").toUpperCase()}</div></div>
+        <span class="badge ${item.ext === "mp4" ? "badge-ok" : "badge-warn"}">${(item.ext || "MP4").toUpperCase()}</span></div>`;
+      const ac = document.createElement("div"); ac.className = "vault-actions";
+      const b1 = document.createElement("button"); b1.className = "btn-xs btn-blue-soft"; b1.textContent = "Play";
+      b1.onclick = () => {
+        $("expResultCard").classList.remove("hidden"); $("expPreviewVideo").src = url;
+        $("expFilenameLbl").textContent = item.name; $("expResMeta").textContent = `Dauer: ${fmt(item.duration || 0)} · ${fmtMB(item.size || 0)}`;
+        state.lastExport = { blob: item.blob, url, name: item.name, mime: item.mime, ext: item.ext };
+        $("btnWay3Download").href = url; $("btnWay3Download").download = item.name;
+        $("expPreviewVideo").scrollIntoView({ behavior: "smooth", block: "center" });
+      };
+      const b2 = document.createElement("button"); b2.className = "btn-xs"; b2.textContent = "Teilen";
+      b2.onclick = () => shareBlobFile(item.blob, item.name, item.mime);
+      const b3 = document.createElement("a"); b3.className = "btn btn-xs btn-green-soft"; b3.textContent = "DL"; b3.href = url; b3.download = item.name;
+      const b4 = document.createElement("button"); b4.className = "btn-xs btn-red"; b4.textContent = "Löschen"; b4.onclick = () => deleteFromVault(item.id);
+      ac.append(b1, b2, b3, b4); div.appendChild(ac); list.appendChild(div);
+    });
+  }
+
+  function pickExportMime() {
+    const prefs = [
+      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+      "video/mp4",
+      "video/webm;codecs=vp9,opus",
+      "video/webm"
+    ];
+    for (const m of prefs) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (_) {} }
+    return "";
+  }
+  function runDiagnosis() {
+    const ua = navigator.userAgent || "";
+    const isWv = /; wv\)/i.test(ua) || (/\bVersion\/\d/i.test(ua) && /Android/i.test(ua));
+    const isIf = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+    const restricted = isWv || isIf;
+
+    $("topEnvChip").textContent = restricted ? "WebView" : "Chrome";
+    $("topEnvChip").className = `env-chip ${restricted ? "warn" : "ok"}`;
+    $("diagEnvBadge").textContent = restricted ? "WebView / Iframe" : "HTTPS / Chrome";
+    $("diagEnvBadge").className = `badge ${restricted ? "badge-warn" : "badge-ok"}`;
+
+    const hasShare = typeof navigator.share === "function";
+    const hasPicker = typeof window.showSaveFilePicker === "function";
+    const hasIdb = !!window.indexedDB;
+    const hasWake = !!navigator.wakeLock;
+    const mime = pickExportMime();
+    const pill = (lbl, ok) => `<span class="badge ${ok ? "badge-ok" : "badge-warn"}">${ok ? "✓" : "○"} ${lbl}</span>`;
+    $("diagPills").innerHTML = [
+      pill("Teilen", hasShare),
+      pill("Speicherort", hasPicker),
+      pill("IndexedDB", hasIdb),
+      pill("WakeLock", hasWake),
+      pill(mime ? (mime.startsWith("video/mp4") ? "MP4" : "WebM") : "Kein Codec", !!mime)
+    ].join("");
+    $("diagAdvice").textContent = restricted
+      ? "Für echten Download & Google Fotos im normalen Chrome-Browser über HTTPS öffnen."
+      : "Umgebung bereit! Downloads landen im Ordner Download.";
+    $("btnWay2Picker").disabled = !hasPicker;
+    updateExportEst();
+  }
+  function updateExportEst() {
+    const dur = totalDur(), bps = Number($("expBps").value || 5000000);
+    $("expSizeEst").textContent = dur ? `Geschätzt: ca. ${((dur * bps) / 8 / 1024 / 1024).toFixed(1).replace(".", ",")} MB (${fmt(dur)})` : "Geschätzte Dateigröße: —";
+  }
+
+  $("btnDownloadTest").onclick = () => {
+    try {
+      const blob = new Blob([`PixelCut Studio v2.3 Speichertest\n${new Date().toLocaleString("de-DE")}`], { type: "text/plain" });
+      const a = document.createElement("a"); a.href = trackUrl(blob); a.download = "PixelCut_Speichertest.txt";
+      document.body.appendChild(a); a.click(); a.remove();
+      $("diagTestStatus").textContent = "Testdatei ausgelöst! Prüfe Files by Google → Downloads.";
+      toast("1-KB Download-Test gestartet.", "ok");
+    } catch (_) {
+      $("diagTestStatus").textContent = "Download in dieser Ansicht blockiert.";
+    }
+  };
+  async function shareBlobFile(blob, name, mime) {
+    try {
+      const f = new File([blob], name, { type: mime || blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return true; }
+      toast("Teilen hier nicht unterstützt – nutze Download.", "warn");
+    } catch (e) { if (e && e.name !== "AbortError") toast("Teilen abgebrochen.", "warn"); }
+    return false;
+  }
+
+  $("btnRunExport").onclick = async () => {
+    if (!state.segments.length) return toast("Keine Videos geladen.", "warn");
+    stopPlay(); ensureAudio(); $("expErrBox").classList.add("hidden");
+    const maxH = parseInt($("expRes").value, 10), fps = parseInt($("expFps").value, 10), bps = parseInt($("expBps").value, 10);
+    const dims = outDims(maxH); canvas.width = dims.w; canvas.height = dims.h;
+    const mime = pickExportMime(), stream = canvas.captureStream(fps);
+    audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    let rec;
+    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: bps } : { videoBitsPerSecond: bps }); }
+    catch (e) { $("expErrBox").classList.remove("hidden"); $("expErrText").textContent = String(e.message || e); return; }
+    const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    const stopped = new Promise(r => { rec.onstop = r; });
+    let wake = null; try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (_) {}
+    state.isExporting = true; state.cancelExport = false;
+    $("expProgWrap").classList.remove("hidden"); $("expResultCard").classList.add("hidden"); $("btnRunExport").disabled = true;
+    const total = totalDur(); state.playhead = 0; rec.start(250); startExtraAudio(0);
+    const t0 = performance.now();
+    while (state.playhead < total && !state.cancelExport) {
+      state.playhead = Math.min(total, (performance.now() - t0) / 1000);
+      const act = segAt(state.playhead);
+      if (act) {
+        const src = state.sources[act.seg.sourceId], rel = state.playhead - act.start, vt = act.seg.sourceStart + rel * act.seg.speed;
+        if (src) {
+          if (urlA !== src.url) { urlA = src.url; vidA.src = src.url; vidA.currentTime = vt; }
+          applyPitchAndRate(vidA, act.seg.speed); if (vidA.paused) vidA.play().catch(() => {});
+          if (gainA) gainA.gain.value = (state.masterMuted || act.seg.muted) ? 0 : (act.seg.volume / 100);
+        }
+      }
+      renderFrame(state.playhead);
+      const pct = Math.round((state.playhead / Math.max(0.1, total)) * 100);
+      $("expProgFill").style.width = `${pct}%`;
+      $("expProgTxt").textContent = `${pct}% · noch ca. ${fmt(Math.max(0, total - state.playhead))}`;
+      await new Promise(r => setTimeout(r, 1000 / fps));
+    }
+    vidA.pause(); stopExtraAudio();
+    try { if (rec.state === "recording") rec.requestData(); } catch (_) {}
+    try { rec.stop(); } catch (_) {}
+    await stopped; if (wake) try { await wake.release(); } catch (_) {}
+    state.isExporting = false; $("btnRunExport").disabled = false; syncCanvasSize();
+    if (state.cancelExport) { $("expProgWrap").classList.add("hidden"); return toast("Export abgebrochen.", "warn"); }
+
+    const actualMime = rec.mimeType || mime || "video/webm";
+    const actualExt = actualMime.startsWith("video/mp4") ? "mp4" : "webm";
+    let blob = new Blob(chunks, { type: actualMime });
+    if (!blob.size) { $("expErrBox").classList.remove("hidden"); $("expErrText").textContent = "Render ergab 0 Bytes."; return; }
+    if (actualExt === "webm") blob = await patchWebmDuration(blob, total);
+
+    const filename = makeTimestampName("PixelCut", actualExt), url = trackUrl(blob);
+    state.lastExport = { blob, url, name: filename, mime: actualMime, ext: actualExt, dur: total };
+    $("expPreviewVideo").src = url; $("expFilenameLbl").textContent = filename;
+    $("expResBadge").textContent = actualExt.toUpperCase();
+    $("expResBadge").className = `badge ${actualExt === "mp4" ? "badge-ok" : "badge-warn"}`;
+    $("expResMeta").textContent = `Dauer: ${fmt(total)} · ${dims.w}×${dims.h} · ${fmtMB(blob.size)}`;
+    $("btnWay3Download").href = url; $("btnWay3Download").download = filename;
+    $("expResultCard").classList.remove("hidden");
+    await saveToVault({ id: uid(), name: filename, mime: actualMime, ext: actualExt, size: blob.size, duration: total, createdAt: Date.now(), blob });
+    toast("Video fertig & im Tresor gesichert!", "ok");
+  };
+  $("btnCancelExp").onclick = () => { state.cancelExport = true; };
+  $("btnExpM5").onclick = () => { const v = $("expPreviewVideo"); v.currentTime = Math.max(0, (v.currentTime || 0) - 5); };
+  $("btnExpP5").onclick = () => { const v = $("expPreviewVideo"); v.currentTime = Math.min(isFinite(v.duration) ? v.duration : 9999, (v.currentTime || 0) + 5); };
+  $("btnWay1Share").onclick = () => { if (state.lastExport) shareBlobFile(state.lastExport.blob, state.lastExport.name, state.lastExport.mime); };
+  $("btnWay2Picker").onclick = async () => {
+    if (!state.lastExport || typeof window.showSaveFilePicker !== "function") return;
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: state.lastExport.name });
+      const w = await h.createWritable(); await w.write(state.lastExport.blob); await w.close();
+      $("way2Hint").classList.remove("hidden"); $("way2Hint").textContent = "Gespeichert!";
+      toast("Video gespeichert!", "ok");
+    } catch (_) {}
+  };
+  $("btnCopyName").onclick = () => {
+    const ta = document.createElement("textarea"); ta.value = $("expFilenameLbl").textContent;
+    document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast("Dateiname kopiert!", "ok"); } catch (_) {} ta.remove();
+  };
+
+  /* Standbild & Inline-LZW-GIF */
+  function showMedia(blob, name, mime) {
+    const url = trackUrl(blob); state.lastMedia = { blob, url, name, mime };
+    $("mediaPreviewImg").src = url; $("mediaFilenameLbl").textContent = name;
+    $("btnMediaDl").href = url; $("btnMediaDl").download = name; $("mediaResCard").classList.remove("hidden");
+  }
+  $("btnMediaShare").onclick = () => { if (state.lastMedia) shareBlobFile(state.lastMedia.blob, state.lastMedia.name, state.lastMedia.mime); };
+  $("btnSnapPng").onclick = () => { renderFrame(state.playhead); canvas.toBlob(b => b && showMedia(b, makeTimestampName("PixelCut_Foto", "png"), "image/png"), "image/png"); };
+  $("btnSnapJpg").onclick = () => { renderFrame(state.playhead); canvas.toBlob(b => b && showMedia(b, makeTimestampName("PixelCut_Foto", "jpg"), "image/jpeg", 0.92), "image/jpeg", 0.92); };
+  function encodeGif(frames, w, h, delayCs) {
+    const out = [], ws = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); }, w16 = v => out.push(v & 255, (v >> 8) & 255);
+    ws("GIF89a"); w16(w); w16(h); out.push(0xF5, 0, 0);
+    for (let r = 0; r < 4; r++) for (let g = 0; g < 4; g++) for (let b = 0; b < 4; b++) out.push(r * 85, g * 85, b * 85);
+    out.push(0x21, 0xFF, 0x0B); ws("NETSCAPE2.0"); out.push(0x03, 0x01, 0, 0, 0);
+    for (const im of frames) {
+      out.push(0x21, 0xF9, 0x04, 0x04); w16(delayCs); out.push(0, 0, 0x2C); w16(0); w16(0); w16(w); w16(h); out.push(0, 6);
+      const d = im.data, px = new Uint8Array(w * h);
+      for (let i = 0, p = 0; p < w * h; i += 4, p++) px[p] = (Math.min(3, Math.round(d[i] / 85)) << 4) | (Math.min(3, Math.round(d[i + 1] / 85)) << 2) | Math.min(3, Math.round(d[i + 2] / 85));
+      const lzw = lzwEnc(px, 6);
+      for (let i = 0; i < lzw.length; i += 255) { const ch = lzw.slice(i, i + 255); out.push(ch.length); for (let j = 0; j < ch.length; j++) out.push(ch[j]); }
+      out.push(0);
+    }
+    out.push(0x3B); return new Blob([new Uint8Array(out)], { type: "image/gif" });
+  }
+  function lzwEnc(px, mcs) {
+    const clr = 1 << mcs, eof = clr + 1; let cs = mcs + 1, nxt = eof + 1, dict = new Map(), bytes = [], bb = 0, bc = 0;
+    const emit = c => { bb |= c << bc; bc += cs; while (bc >= 8) { bytes.push(bb & 255); bb >>= 8; bc -= 8; } };
+    emit(clr); let p = px[0];
+    for (let i = 1; i < px.length; i++) {
+      const k = px[i], key = (p << 8) | k;
+      if (dict.has(key)) p = dict.get(key);
+      else { emit(p); if (nxt < 4096) { dict.set(key, nxt++); if (nxt > (1 << cs) && cs < 12) cs++; } else { emit(clr); dict.clear(); nxt = eof + 1; cs = mcs + 1; } p = k; }
+    }
+    emit(p); emit(eof); if (bc > 0) bytes.push(bb & 255); return bytes;
+  }
+  $("btnRunGif").onclick = async () => {
+    if (!state.segments.length) return toast("Kein Video geladen.", "warn");
+    stopPlay();
+    const dur = clamp(Number($("gifDur").value) || 2.5, 2, 5), fps = clamp(Number($("gifFps").value) || 10, 8, 12);
+    const gw = clamp(Number($("gifW").value) || 320, 240, 420), gh = Math.round(gw * (canvas.height / Math.max(1, canvas.width)));
+    const gc = document.createElement("canvas"); gc.width = gw; gc.height = gh; const gg = gc.getContext("2d");
+    const frames = [], n = Math.ceil(dur * fps), t0 = state.playhead;
+    for (let i = 0; i < n; i++) {
+      requestSeek(Math.min(totalDur(), t0 + i / fps), true);
+      await new Promise(r => setTimeout(r, 95));
+      gg.drawImage(canvas, 0, 0, gw, gh); frames.push(gg.getImageData(0, 0, gw, gh));
+      $("gifStatus").textContent = `GIF-Frame ${i + 1}/${n}…`;
+    }
+    showMedia(encodeGif(frames, gw, gh, Math.round(100 / fps)), makeTimestampName("PixelCut_GIF", "gif"), "image/gif");
+    $("gifStatus").textContent = "GIF fertig!";
+  };
+
+  /* -----------------------------------------------------------
+     Inspector Sync & Events
+  ----------------------------------------------------------- */
+  function syncInspector() {
+    const seg = activeSeg(); if (!seg) return;
+    $("selClipTitle").textContent = `Szene ${state.segments.findIndex(s => s.id === seg.id) + 1}`;
+    $("inNum").value = seg.sourceStart.toFixed(1); $("outNum").value = seg.sourceEnd.toFixed(1);
+    $("inLbl").textContent = seg.sourceStart.toFixed(1); $("outLbl").textContent = seg.sourceEnd.toFixed(1);
+    $("transType").value = seg.transition; $("transDur").value = seg.transitionDur;
+    $("transDurLbl").textContent = `${seg.transitionDur.toFixed(1).replace(".", ",")} s`;
+    $("clipVol").value = seg.volume; $("clipVolLbl").textContent = `${seg.volume}%`;
+    $("clipFi").value = seg.fadeIn; $("clipFiLbl").textContent = `${seg.fadeIn.toFixed(1)}s`;
+    $("clipFo").value = seg.fadeOut; $("clipFoLbl").textContent = `${seg.fadeOut.toFixed(1)}s`;
+    $("btnClipMute").textContent = seg.muted ? "Ton: Aus" : "Ton: An";
+    $("fitMode").value = seg.fitMode; $("cropS").value = seg.cropScale; $("cropSLbl").textContent = `${seg.cropScale.toFixed(2)}×`;
+    $("bRange").value = seg.brightness; $("bLbl").textContent = `${seg.brightness}%`;
+    $("cRange").value = seg.contrast; $("cLbl").textContent = `${seg.contrast}%`;
+    $("sRange").value = seg.saturate; $("sLbl").textContent = `${seg.saturate}%`;
+    $("wRange").value = seg.warmth; $("wLbl").textContent = seg.warmth;
+    $("vRange").value = seg.vignette; $("vLbl").textContent = `${seg.vignette}%`;
+    updateTempoUI(); renderOvUI();
+  }
+  function renderOvUI() {
+    const list = $("ovList"); list.innerHTML = "";
+    state.overlays.forEach(ov => {
+      const el = document.createElement("div"); el.className = `list-item ${ov.id === state.selectedOvId ? "selected" : ""}`;
+      el.innerHTML = `<div class="info"><div class="t">${ov.type === "text" ? (ov.text || "Text") : ov.type === "logo" ? "Logo" : "Verpixeln"}</div><div class="s">${ov.start.toFixed(1)}s – ${ov.end.toFixed(1)}s</div></div>`;
+      el.onclick = () => { state.selectedOvId = ov.id; renderOvUI(); renderTimeline(); renderFrame(state.playhead); };
+      list.appendChild(el);
+    });
+    const ov = state.overlays.find(o => o.id === state.selectedOvId);
+    $("ovEditor").classList.toggle("hidden", !ov); if (!ov) return;
+    $("ovStart").value = ov.start.toFixed(1); $("ovEnd").value = ov.end.toFixed(1);
+    $("ovX").value = ov.x; $("ovXVal").textContent = `${Math.round(ov.x)}%`;
+    $("ovY").value = ov.y; $("ovYVal").textContent = `${Math.round(ov.y)}%`;
+    $("ovTextGrp").classList.toggle("hidden", ov.type !== "text");
+    $("ovLogoGrp").classList.toggle("hidden", ov.type !== "logo");
+    $("ovBlurGrp").classList.toggle("hidden", ov.type !== "blur");
+    if (ov.type === "text") {
+      $("ovText").value = ov.text; $("ovSize").value = ov.fontSize; $("ovColor").value = ov.color;
+      $("ovBg").value = ov.bgColor; $("ovBgOn").checked = ov.bgEnabled; $("ovBold").checked = ov.bold !== false;
+    } else if (ov.type === "logo") {
+      $("ovLogoS").value = ov.scale; $("ovLogoSLbl").textContent = `${ov.scale}%`;
+      $("ovLogoA").value = ov.alpha; $("ovLogoALbl").textContent = `${ov.alpha}%`;
+    } else {
+      $("ovBlurMode").value = ov.mode; $("ovBlurStr").value = ov.strength; $("ovBlurStrLbl").textContent = ov.strength;
+      $("ovBlurW").value = ov.w; $("ovBlurWLbl").textContent = `${ov.w}%`;
+      $("ovBlurH").value = ov.h; $("ovBlurHLbl").textContent = `${ov.h}%`;
+    }
+  }
+  function refreshAll() { syncCanvasSize(); renderTimeline(); syncInspector(); renderFrame(state.playhead); updateExportEst(); }
+
+  const TAB_TITLES = {
+    cut: "Werkzeuge: Schnitt & Tempo",
+    look: "Werkzeuge: Look & Format",
+    overlays: "Werkzeuge: Text, Logo & Datenschutz",
+    music: "Werkzeuge: Musik & Beat-Sync",
+    export: "Werkzeuge: Export & Speichern"
+  };
+  function switchTab(name, scroll = false) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+    document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === `pane-${name}`));
+    $("activeToolTitle").textContent = TAB_TITLES[name] || "Werkzeuge";
+    if (name === "export") { runDiagnosis(); renderVault(); }
+    if (scroll) $("toolsAnchor").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab, true));
+
+  // Header & File Inputs
+  [$("btnAddVid"), $("btnEmptyAdd")].forEach(b => b.onclick = () => $("inVideo").click());
+  $("inVideo").onchange = e => { addVideoFiles(e.target.files); e.target.value = ""; };
+  $("btnDemo").onclick = generateDemo; $("btnDemo2").onclick = generateDemo;
+  $("btnImportAudio").onclick = () => $("inAudio").click();
+  $("inAudio").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; ensureAudio();
+    try { setMusicBuffer(await audioCtx.decodeAudioData(await f.arrayBuffer()), f.name); analyzeBeats(); toast("Musik geladen.", "ok"); }
+    catch (_) { toast("Audio konnte nicht gelesen werden.", "err"); }
+    e.target.value = "";
+  };
+  $("btnUndo").onclick = () => { if (state.undo.length) { state.redo.push(snapState()); applySnap(state.undo.pop()); $("btnUndo").disabled = !state.undo.length; $("btnRedo").disabled = !state.redo.length; } };
+  $("btnRedo").onclick = () => { if (state.redo.length) { state.undo.push(snapState()); applySnap(state.redo.pop()); $("btnUndo").disabled = !state.undo.length; $("btnRedo").disabled = !state.redo.length; } };
+
+  // Transport & Jump
+  $("btnPlay").onclick = () => state.isPlaying ? stopPlay() : startPlay();
+  $("btnStart").onclick = () => requestSeek(0, true);
+  $("btnEnd").onclick = () => requestSeek(totalDur(), true);
+  $("btnMuteAll").onclick = () => { state.masterMuted = !state.masterMuted; $("btnMuteAll").textContent = state.masterMuted ? "Ton: Aus" : "Ton: An"; if (state.isPlaying) startExtraAudio(state.playhead); };
+  let holdTimer = null;
+  document.querySelectorAll("[data-jump]").forEach(btn => {
+    const delta = Number(btn.dataset.jump), step = () => requestSeek(state.playhead + delta, true);
+    btn.addEventListener("pointerdown", () => { step(); clearInterval(holdTimer); holdTimer = setTimeout(() => { holdTimer = setInterval(step, 140); }, 360); });
+    const stopHold = () => { clearTimeout(holdTimer); clearInterval(holdTimer); holdTimer = null; };
+    btn.addEventListener("pointerup", stopHold); btn.addEventListener("pointercancel", stopHold); btn.addEventListener("pointerleave", stopHold);
+  });
+  $("btnTimeJump").onclick = () => { $("jumpInput").value = fmt(state.playhead); $("jumpModal").classList.add("open"); setTimeout(() => $("jumpInput").select(), 80); };
+  $("btnJumpCancel").onclick = () => $("jumpModal").classList.remove("open");
+  $("btnJumpGo").onclick = () => {
+    const t = parseTimeInput($("jumpInput").value);
+    if (t === null) return toast("Ungültiges Format (z. B. 0:45 oder 12.5).", "warn");
+    $("jumpModal").classList.remove("open"); requestSeek(t, true); centerTimelineOn(t);
+  };
+
+  // Timeline Toolbar
+  const toggleSnap = () => {
+    state.snapToBeat = !state.snapToBeat;
+    $("btnSnap").classList.toggle("btn-active", state.snapToBeat);
+    $("btnSnapToggle2").classList.toggle("btn-active", state.snapToBeat);
+  };
+  $("btnSnap").onclick = toggleSnap; $("btnSnapToggle2").onclick = toggleSnap;
+  $("btnTlMode").onclick = () => {
+    state.tlMode = state.tlMode === "scrub" ? "pan" : "scrub";
+    $("btnTlMode").textContent = state.tlMode === "scrub" ? "👆 Spulen" : "↔ Verschieben";
+    $("btnTlMode").classList.toggle("btn-active", state.tlMode === "scrub");
+  };
+  $("btnZoomOut").onclick = () => { state.pxPerSec = Math.max(8, state.pxPerSec * 0.72); renderTimeline(); };
+  $("btnZoomIn").onclick = () => { state.pxPerSec = Math.min(96, state.pxPerSec * 1.35); renderTimeline(); };
+  $("btnZoomFit").onclick = () => {
+    const avail = Math.max(200, $("tlViewport").clientWidth - 60);
+    state.pxPerSec = clamp(avail / Math.max(1, totalDur()), 4, 90);
+    $("tlViewport").scrollLeft = 0; renderTimeline();
+  };
+
+  // Schnitt & Szenen-Tempo
+  function splitHere() {
+    const act = segAt(state.playhead); if (!act) return;
+    const rel = state.playhead - act.start;
+    if (rel < 0.15 || act.end - state.playhead < 0.15) return toast("Playhead zu nah am Rand.", "warn");
+    pushUndo(); const s1 = act.seg, splitT = s1.sourceStart + rel * s1.speed;
+    const s2 = { ...s1, id: uid(), sourceStart: splitT, highlightOffset: null };
+    s1.sourceEnd = splitT; state.segments.splice(act.i + 1, 0, s2); state.selectedSegId = s2.id;
+    refreshAll(); toast("Szene geteilt!", "ok");
+  }
+  $("btnActSplit").onclick = splitHere;
+  $("tempoChips").onclick = e => { if (e.target.dataset.speed) { const s = activeSeg(); if (s) { pushUndo(); s.speed = Number(e.target.dataset.speed); updateTempoUI(); renderTimeline(); updateExportEst(); } } };
+  $("tempoSlider").oninput = e => { const s = activeSeg(); if (s) { s.speed = Number(e.target.value); updateTempoUI(); renderTimeline(); updateExportEst(); } };
+  $("tempoPitch").onchange = e => { state.preservesPitch = e.target.checked; };
+  $("btnActDup").onclick = () => { const i = state.segments.findIndex(s => s.id === state.selectedSegId); if (i < 0) return; pushUndo(); const c = { ...state.segments[i], id: uid() }; state.segments.splice(i + 1, 0, c); state.selectedSegId = c.id; refreshAll(); };
+  $("btnActLeft").onclick = () => { const i = state.segments.findIndex(s => s.id === state.selectedSegId); if (i > 0) { pushUndo(); [state.segments[i - 1], state.segments[i]] = [state.segments[i], state.segments[i - 1]]; refreshAll(); } };
+  $("btnActRight").onclick = () => { const i = state.segments.findIndex(s => s.id === state.selectedSegId); if (i >= 0 && i < state.segments.length - 1) { pushUndo(); [state.segments[i + 1], state.segments[i]] = [state.segments[i], state.segments[i + 1]]; refreshAll(); } };
+  $("btnActDel").onclick = () => { const i = state.segments.findIndex(s => s.id === state.selectedSegId); if (i < 0) return; pushUndo(); state.segments.splice(i, 1); state.selectedSegId = state.segments[Math.max(0, i - 1)]?.id || null; refreshAll(); };
+  $("inNum").onchange = e => { const s = activeSeg(); if (s) { pushUndo(); s.sourceStart = clamp(Number(e.target.value), 0, s.sourceEnd - 0.1); refreshAll(); } };
+  $("outNum").onchange = e => { const s = activeSeg(); if (s) { pushUndo(); s.sourceEnd = clamp(Number(e.target.value), s.sourceStart + 0.1, state.sources[s.sourceId]?.duration || 999); refreshAll(); } };
+  $("transType").onchange = e => { const s = activeSeg(); if (s) { s.transition = e.target.value; renderTimeline(); } };
+  $("transDur").oninput = e => { const s = activeSeg(); if (s) { s.transitionDur = Number(e.target.value); $("transDurLbl").textContent = `${s.transitionDur.toFixed(1).replace(".", ",")} s`; } };
+  $("btnTransAll").onclick = () => { const s = activeSeg(); if (s) { pushUndo(); state.segments.forEach(x => { x.transition = s.transition; x.transitionDur = s.transitionDur; }); toast("Übergang übernommen.", "ok"); } };
+  $("clipVol").oninput = e => { const s = activeSeg(); if (s) { s.volume = Number(e.target.value); $("clipVolLbl").textContent = `${s.volume}%`; } };
+  $("clipFi").oninput = e => { const s = activeSeg(); if (s) { s.fadeIn = Number(e.target.value); $("clipFiLbl").textContent = `${s.fadeIn.toFixed(1)}s`; } };
+  $("clipFo").oninput = e => { const s = activeSeg(); if (s) { s.fadeOut = Number(e.target.value); $("clipFoLbl").textContent = `${s.fadeOut.toFixed(1)}s`; } };
+  $("btnClipMute").onclick = () => { const s = activeSeg(); if (s) { s.muted = !s.muted; syncInspector(); } };
+  $("btnAudioAll").onclick = () => { const s = activeSeg(); if (s) { state.segments.forEach(x => { x.volume = s.volume; x.muted = s.muted; x.fadeIn = s.fadeIn; x.fadeOut = s.fadeOut; }); toast("Ton übernommen.", "ok"); } };
+
+  // Look & Format
+  $("aspectChips").onclick = e => { const a = e.target.dataset.aspect; if (!a) return; state.aspect = a; document.querySelectorAll("#aspectChips .chip").forEach(c => c.classList.toggle("active", c.dataset.aspect === a)); refreshAll(); };
+  $("fitMode").onchange = e => { const s = activeSeg(); if (s) { s.fitMode = e.target.value; renderFrame(state.playhead); } };
+  $("cropS").oninput = e => { const s = activeSeg(); if (s) { s.cropScale = Number(e.target.value); $("cropSLbl").textContent = `${s.cropScale.toFixed(2)}×`; renderFrame(state.playhead); } };
+  $("btnRot").onclick = () => { const s = activeSeg(); if (s) { s.rotate = (s.rotate + 90) % 360; renderFrame(state.playhead); } };
+  $("btnFlipH").onclick = () => { const s = activeSeg(); if (s) { s.flipH = !s.flipH; renderFrame(state.playhead); } };
+  $("btnFlipV").onclick = () => { const s = activeSeg(); if (s) { s.flipV = !s.flipV; renderFrame(state.playhead); } };
+  const LOOKS = {
+    original: { brightness: 100, contrast: 100, saturate: 100, warmth: 0, vignette: 0 },
+    hdrfix:   { brightness: 106, contrast: 122, saturate: 128, warmth: 8, vignette: 8 },
+    warm:     { brightness: 104, contrast: 108, saturate: 112, warmth: 28, vignette: 8 },
+    cool:     { brightness: 100, contrast: 110, saturate: 95, warmth: -26, vignette: 10 },
+    bw:       { brightness: 102, contrast: 128, saturate: 0, warmth: 0, vignette: 20 },
+    kino:     { brightness: 98, contrast: 116, saturate: 88, warmth: 14, vignette: 32 }
+  };
+  $("lookChips").onclick = e => { const l = e.target.dataset.look, s = activeSeg(); if (!l || !s) return; Object.assign(s, LOOKS[l]); document.querySelectorAll("#lookChips .chip").forEach(c => c.classList.toggle("active", c.dataset.look === l)); syncInspector(); renderFrame(state.playhead); };
+  const bL = (id, k, l, suf) => { $(id).oninput = e => { const s = activeSeg(); if (s) { s[k] = Number(e.target.value); $(l).textContent = `${s[k]}${suf}`; renderFrame(state.playhead); } }; };
+  bL("bRange", "brightness", "bLbl", "%"); bL("cRange", "contrast", "cLbl", "%"); bL("sRange", "saturate", "sLbl", "%"); bL("wRange", "warmth", "wLbl", ""); bL("vRange", "vignette", "vLbl", "%");
+  $("btnLookAll").onclick = () => { const s = activeSeg(); if (s) { state.segments.forEach(x => { x.brightness = s.brightness; x.contrast = s.contrast; x.saturate = s.saturate; x.warmth = s.warmth; x.vignette = s.vignette; }); toast("Look auf alle Szenen angewendet.", "ok"); } };
+
+  // Musik & Voiceover
+  $("genBpm").oninput = e => $("genBpmLbl").textContent = e.target.value;
+  $("musVol").oninput = e => { $("musVolLbl").textContent = `${e.target.value}%`; if (state.music) state.music.volume = Number(e.target.value); };
+  $("voVol").oninput = e => { state.voVolume = Number(e.target.value); $("voVolLbl").textContent = `${e.target.value}%`; };
+  $("musOffset").onchange = e => { if (state.music) { state.music.offset = Number(e.target.value) || 0; renderTimeline(); } };
+  $("musFadeIn").onchange = e => { if (state.music) state.music.fadeIn = Number(e.target.value) || 0; };
+  $("musFadeOut").onchange = e => { if (state.music) state.music.fadeOut = Number(e.target.value) || 0; };
+  $("btnAnalyze").onclick = analyzeBeats;
+  $("btnRemMusic").onclick = () => { state.music = null; $("musBadge").textContent = "Keine"; renderTimeline(); };
+  $("btnSetPeak").onclick = () => { const a = segAt(state.playhead); if (a) { a.seg.highlightOffset = (state.playhead - a.start) * a.seg.speed; renderTimeline(); toast("★ Höhepunkt gesetzt.", "ok"); } };
+  $("btnFindPeak").onclick = async () => {
+    const s = activeSeg(); if (!s) return; const src = state.sources[s.sourceId]; if (!src) return;
+    toast("Suche Bewegungs-Höhepunkt…"); const v = document.createElement("video"); v.src = src.url; v.muted = true; v.playsInline = true;
+    await new Promise(r => { v.onloadedmetadata = r; setTimeout(r, 1500); });
+    const c = document.createElement("canvas"); c.width = 48; c.height = 27; const g = c.getContext("2d");
+    let prev = null, best = -1, bestOff = (s.sourceEnd - s.sourceStart) / 2;
+    for (let i = 0; i < 16; i++) {
+      const t = s.sourceStart + ((s.sourceEnd - s.sourceStart) * i) / 15; v.currentTime = t;
+      await new Promise(r => { v.onseeked = r; setTimeout(r, 250); });
+      g.drawImage(v, 0, 0, 48, 27); const d = g.getImageData(0, 0, 48, 27).data;
+      if (prev) { let diff = 0; for (let k = 0; k < d.length; k += 4) diff += Math.abs(d[k] - prev[k]); if (diff > best) { best = diff; bestOff = t - s.sourceStart; } }
+      prev = d;
+    }
+    s.highlightOffset = bestOff; renderTimeline(); toast("Bewegungs-Höhepunkt markiert (★).", "ok");
+  };
+  $("btnAlignDrop").onclick = () => {
+    const s = activeSeg(); if (!s || !state.music || !state.music.drops.length) return toast("Erst Musik laden & analysieren.", "warn");
+    const item = layout().find(x => x.seg.id === s.id);
+    const hl = item.start + ((s.highlightOffset ?? (s.sourceEnd - s.sourceStart) / 2) / s.speed);
+    state.music.offset = Number((hl - state.music.drops[0]).toFixed(2)); $("musOffset").value = state.music.offset; renderTimeline(); toast("Drop ausgerichtet!", "ok");
+  };
+  $("btnAutoCut").onclick = () => {
+    const s = activeSeg(); if (!s || !state.music || !state.music.beats.length) return toast("Erst Musik analysieren.", "warn");
+    const item = layout().find(x => x.seg.id === s.id);
+    const cuts = state.music.beats.map(b => b + state.music.offset).filter(t => t > item.start + 0.4 && t < item.end - 0.4).slice(0, 24);
+    if (!cuts.length) return toast("Keine Beats in dieser Szene.", "warn");
+    pushUndo(); let prev = s.sourceStart; const out = [];
+    cuts.forEach(t => { const st = s.sourceStart + (t - item.start) * s.speed; out.push({ ...s, id: uid(), sourceStart: prev, sourceEnd: st }); prev = st; });
+    out.push({ ...s, id: uid(), sourceStart: prev, sourceEnd: s.sourceEnd });
+    state.segments.splice(item.i, 1, ...out); state.selectedSegId = out[0].id; refreshAll(); toast(`An ${cuts.length} Beats geschnitten.`, "ok");
+  };
+
+  let voRec = null, voChunks = [], voStart = 0;
+  $("btnRecVo").onclick = async () => {
+    if (voRec && voRec.state === "recording") { voRec.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); ensureAudio(); voChunks = []; voStart = state.playhead;
+      voRec = new MediaRecorder(stream); voRec.ondataavailable = e => { if (e.data.size) voChunks.push(e.data); };
+      voRec.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop()); $("btnRecVo").textContent = "● Voiceover";
+        try {
+          const buf = await audioCtx.decodeAudioData(await new Blob(voChunks).arrayBuffer());
+          state.voiceovers.push({ id: uid(), name: `Stimme ${state.voiceovers.length + 1}`, start: voStart, duration: buf.duration, buffer: buf });
+          $("voStatus").textContent = "Voiceover gespeichert."; renderTimeline();
+        } catch (_) { toast("Aufnahme konnte nicht verarbeitet werden.", "err"); }
+      };
+      voRec.start(); $("btnRecVo").textContent = "■ Stopp"; $("voStatus").textContent = "Aufnahme läuft…";
+    } catch (_) { toast("Mikrofon-Zugriff nicht verfügbar oder verweigert.", "err"); }
+  };
+
+  // Overlays + Touch Drag
+  $("btnAddText").onclick = () => { const ov = { id: uid(), type: "text", start: state.playhead, end: Math.max(state.playhead + 3, 3), x: 50, y: 80, text: "Mein Titel", fontSize: 44, color: "#ffffff", bgColor: "#000000", bgEnabled: true, bold: true }; state.overlays.push(ov); state.selectedOvId = ov.id; renderTimeline(); renderOvUI(); renderFrame(state.playhead); };
+  $("btnAddBlur").onclick = () => { const ov = { id: uid(), type: "blur", start: state.playhead, end: Math.max(state.playhead + 3, 3), x: 50, y: 50, w: 26, h: 22, mode: "pixel", strength: 14 }; state.overlays.push(ov); state.selectedOvId = ov.id; renderTimeline(); renderOvUI(); renderFrame(state.playhead); };
+  $("btnAddLogo").onclick = () => $("inLogo").click();
+  $("inLogo").onchange = e => {
+    const f = e.target.files[0]; if (!f) return; const img = new Image();
+    img.onload = () => { const ov = { id: uid(), type: "logo", start: state.playhead, end: Math.max(state.playhead + 3, totalDur() || 3), x: 84, y: 16, scale: 22, alpha: 90, img }; state.overlays.push(ov); state.selectedOvId = ov.id; renderTimeline(); renderOvUI(); renderFrame(state.playhead); };
+    img.src = URL.createObjectURL(f); e.target.value = "";
+  };
+  $("btnDelOv").onclick = () => { state.overlays = state.overlays.filter(o => o.id !== state.selectedOvId); state.selectedOvId = null; renderTimeline(); renderOvUI(); renderFrame(state.playhead); };
+  const cOv = () => state.overlays.find(o => o.id === state.selectedOvId);
+  $("ovStart").onchange = e => { const o = cOv(); if (o) { o.start = Number(e.target.value) || 0; renderTimeline(); renderFrame(state.playhead); } };
+  $("ovEnd").onchange = e => { const o = cOv(); if (o) { o.end = Math.max(o.start + 0.1, Number(e.target.value) || 0.2); renderTimeline(); renderFrame(state.playhead); } };
+  $("ovX").oninput = e => { const o = cOv(); if (o) { o.x = Number(e.target.value); $("ovXVal").textContent = `${o.x}%`; renderFrame(state.playhead); } };
+  $("ovY").oninput = e => { const o = cOv(); if (o) { o.y = Number(e.target.value); $("ovYVal").textContent = `${o.y}%`; renderFrame(state.playhead); } };
+  $("ovText").oninput = e => { const o = cOv(); if (o) { o.text = e.target.value; renderTimeline(); renderFrame(state.playhead); } };
+  $("ovSize").oninput = e => { const o = cOv(); if (o) { o.fontSize = Number(e.target.value); renderFrame(state.playhead); } };
+  $("ovColor").oninput = e => { const o = cOv(); if (o) { o.color = e.target.value; renderFrame(state.playhead); } };
+  $("ovBg").oninput = e => { const o = cOv(); if (o) { o.bgColor = e.target.value; renderFrame(state.playhead); } };
+  $("ovBgOn").onchange = e => { const o = cOv(); if (o) { o.bgEnabled = e.target.checked; renderFrame(state.playhead); } };
+  $("ovBold").onchange = e => { const o = cOv(); if (o) { o.bold = e.target.checked; renderFrame(state.playhead); } };
+  $("ovLogoS").oninput = e => { const o = cOv(); if (o) { o.scale = Number(e.target.value); $("ovLogoSLbl").textContent = `${o.scale}%`; renderFrame(state.playhead); } };
+  $("ovLogoA").oninput = e => { const o = cOv(); if (o) { o.alpha = Number(e.target.value); $("ovLogoALbl").textContent = `${o.alpha}%`; renderFrame(state.playhead); } };
+  $("ovBlurMode").onchange = e => { const o = cOv(); if (o) { o.mode = e.target.value; renderFrame(state.playhead); } };
+  $("ovBlurStr").oninput = e => { const o = cOv(); if (o) { o.strength = Number(e.target.value); $("ovBlurStrLbl").textContent = o.strength; renderFrame(state.playhead); } };
+  $("ovBlurW").oninput = e => { const o = cOv(); if (o) { o.w = Number(e.target.value); $("ovBlurWLbl").textContent = `${o.w}%`; renderFrame(state.playhead); } };
+  $("ovBlurH").oninput = e => { const o = cOv(); if (o) { o.h = Number(e.target.value); $("ovBlurHLbl").textContent = `${o.h}%`; renderFrame(state.playhead); } };
+
+  let dragOv = false;
+  canvas.addEventListener("pointerdown", e => { if (cOv()) { dragOv = true; canvas.setPointerCapture(e.pointerId); moveOv(e); } });
+  canvas.addEventListener("pointermove", e => { if (dragOv) moveOv(e); });
+  canvas.addEventListener("pointerup", () => { dragOv = false; });
+  function moveOv(e) {
+    const o = cOv(); if (!o) return;
+    const r = canvas.getBoundingClientRect();
+    o.x = clamp(((e.clientX - r.left) / r.width) * 100, 0, 100);
+    o.y = clamp(((e.clientY - r.top) / r.height) * 100, 0, 100);
+    $("ovX").value = o.x; $("ovXVal").textContent = `${Math.round(o.x)}%`;
+    $("ovY").value = o.y; $("ovYVal").textContent = `${Math.round(o.y)}%`;
+    renderFrame(state.playhead);
+  }
+
+  $("expBps").onchange = updateExportEst;
+  try {
+    const savedSize = localStorage.getItem("pixelcut_psize");
+    if (savedSize && ["off", "s", "m", "l"].includes(savedSize)) setPreviewSize(savedSize);
+  } catch (_) {}
+
+  runDiagnosis();
+  refreshAll();
+  renderVault();
+})();
+</script>
+</body>
+</html>
+```
